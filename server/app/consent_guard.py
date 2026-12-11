@@ -52,18 +52,36 @@ class AuthorizedCaseContext:
     grant: ConsentGrant
 
 
-def granted_field_names(grant: ConsentGrant, include_trend: bool = True) -> list[str]:
-    """Return canonical list of granted field names for allowlisting and audit logs."""
+def granted_field_names_from_flags(
+    *,
+    allow_context: bool,
+    allow_key_stressors: bool,
+    allow_requested_support: bool,
+    allow_trend: bool,
+    include_trend: bool = True,
+) -> list[str]:
+    """Return canonical list of granted field names from boolean consent flags."""
     fields: list[str] = []
-    if grant.allow_context:
+    if allow_context:
         fields.append("context")
-    if grant.allow_key_stressors:
+    if allow_key_stressors:
         fields.append("key_stressors")
-    if grant.allow_requested_support:
+    if allow_requested_support:
         fields.append("requested_support")
-    if include_trend and grant.allow_trend:
+    if include_trend and allow_trend:
         fields.append("seven_day_trend")
     return fields
+
+
+def granted_field_names(grant: ConsentGrant, include_trend: bool = True) -> list[str]:
+    """Return canonical list of granted field names for allowlisting and audit logs."""
+    return granted_field_names_from_flags(
+        allow_context=grant.allow_context,
+        allow_key_stressors=grant.allow_key_stressors,
+        allow_requested_support=grant.allow_requested_support,
+        allow_trend=grant.allow_trend,
+        include_trend=include_trend,
+    )
 
 
 def write_audit_entry(
@@ -306,15 +324,13 @@ def build_preview_projection(
     allow_trend: bool,
 ) -> dict:
     """Build Step 3 student preview using the exact same field projection rules as staff detail."""
-    fields: list[str] = []
-    if allow_context:
-        fields.append("context")
-    if allow_key_stressors:
-        fields.append("key_stressors")
-    if allow_requested_support:
-        fields.append("requested_support")
-    if allow_trend:
-        fields.append("seven_day_trend")
+    fields = granted_field_names_from_flags(
+        allow_context=allow_context,
+        allow_key_stressors=allow_key_stressors,
+        allow_requested_support=allow_requested_support,
+        allow_trend=allow_trend,
+        include_trend=True,
+    )
 
     trend_data = get_sanitized_trend_for_student(db, student_id, max_day=7) if allow_trend else None
 

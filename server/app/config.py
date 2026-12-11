@@ -26,6 +26,13 @@ LANE_LABELS = {
     "peer_pod": "Peer Pod",
 }
 
+LANE_DEFAULT_STAFF = {
+    "academic_advising": "Jordan Alvarez",
+    "counseling": "Dr. Priya Nair",
+    "financial_aid": "Elena Brooks",
+    "peer_pod": "Samira Chen",
+}
+
 CASE_STATUSES = ("New", "Contact scheduled", "Closed")
 
 # Configured crisis resources. Any unconfigured campus-specific line is explicitly labeled.

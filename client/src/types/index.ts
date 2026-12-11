@@ -199,3 +199,92 @@ export interface UrgentHelpOverview {
   crisis_plan: CrisisPlan | null;
   demo_notice: string;
 }
+
+export type DemoRoleId = 'student' | 'counsellor' | 'welfare_admin' | 'super_admin';
+
+export type SupportRelationship =
+  | 'Close Friend'
+  | 'Peer / Classmate'
+  | 'Family / Guardian'
+  | 'RA / Campus Mentor'
+  | 'Other';
+
+export interface SupportContact {
+  id: string;
+  name: string;
+  contactInfo: string;
+  relationship: SupportRelationship;
+  createdAt: string;
+}
+
+export type MoodLevel = 'Very Low' | 'Low' | 'Okay' | 'Good' | 'Very Good';
+
+export type StressLevel = 'Low' | 'Moderate' | 'High' | 'Very High';
+
+export type ConcentrationLevel = 'Scattered' | 'Fair' | 'Steady' | 'Focused';
+
+export interface MoodEntry {
+  id: string;
+  dateLabel: string;
+  isoDate?: string;
+  mood: MoodLevel;
+  energy: number; // 1..5
+  sleepHours: number;
+  stressLevel?: StressLevel;
+  concentration?: ConcentrationLevel;
+  routine?: string[];
+  tags: string[];
+  note: string;
+}
+
+export interface CompanionConversation {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+}
+
+export interface ProgressGoal {
+  id: string;
+  title: string;
+  category: 'Sleep' | 'Study' | 'Wellbeing' | 'Connection';
+  completed: boolean;
+}
+
+export interface RoutingRule {
+  lane: LaneSlug;
+  departmentName: string;
+  leadStaff: string;
+  slaTarget: string;
+  active: boolean;
+}
+
+export interface PrototypeAppointment {
+  id: string;
+  lane: LaneSlug;
+  laneLabel: string;
+  staffName: string;
+  slotLabel: string;
+  status: 'Confirmed' | 'Pending' | 'Completed';
+  notes?: string;
+}
+
+export interface StudentPrototypeData {
+  onboardingCompleted: boolean;
+  noSupportCircleSelected: boolean;
+  supportCircle: SupportContact[];
+  todayMood: MoodLevel;
+  moodHistory: MoodEntry[];
+  goals: ProgressGoal[];
+  calmMinutesCompleted: number;
+  toolkitSessionsCount: number;
+  savedResourceIds: string[];
+  appointments: PrototypeAppointment[];
+  settings: {
+    defaultExpiryDays: number;
+    enableLocalLlm: boolean;
+    discreetMode: boolean;
+    dailyReminderEnabled: boolean;
+  };
+  routingRules: RoutingRule[];
+}

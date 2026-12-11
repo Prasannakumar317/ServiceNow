@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CheckCircle2,
   Inbox,
+  LogOut,
   RefreshCw,
   ShieldOff,
 } from 'lucide-react';
@@ -20,9 +21,10 @@ import type { SessionInfo, StaffCaseDetail, StaffCaseSummary } from '../types';
 
 interface StaffQueuePageProps {
   session: SessionInfo;
+  onLogout?: () => void;
 }
 
-export function StaffQueuePage({ session }: StaffQueuePageProps) {
+export function StaffQueuePage({ session, onLogout }: StaffQueuePageProps) {
   const [cases, setCases] = useState<StaffCaseSummary[]>([]);
   const [statusFilter, setStatusFilter] = useState<'All' | 'New' | 'Contact scheduled' | 'Closed'>('All');
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
@@ -160,17 +162,29 @@ export function StaffQueuePage({ session }: StaffQueuePageProps) {
             <p className="text-xs text-[#554D5B]">Staff session: {session.display_name}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              loadQueue(false);
-              if (selectedCaseId) openCase(selectedCaseId);
-            }}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E0D8E6] bg-white px-4 py-2 text-sm font-medium text-[#19151D] hover:bg-[#F2ECFB]"
-          >
-            <RefreshCw className="h-4 w-4 text-[#61289E]" aria-hidden="true" />
-            <span>Refresh queue</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                loadQueue(false);
+                if (selectedCaseId) openCase(selectedCaseId);
+              }}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E0D8E6] bg-white px-4 py-2 text-sm font-medium text-[#19151D] hover:bg-[#F2ECFB]"
+            >
+              <RefreshCw className="h-4 w-4 text-[#61289E]" aria-hidden="true" />
+              <span>Refresh queue</span>
+            </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2E6F3] bg-white px-4 py-2 text-sm font-semibold text-[#1B1F2E] hover:bg-[#F1ECFE]"
+              >
+                <LogOut className="h-4 w-4 text-[#6D48B5]" aria-hidden="true" />
+                <span>Switch Role</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
