@@ -82,8 +82,8 @@ export function TrustReceiptPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-student-display text-3xl text-[#19151D]">Trust Receipt</h1>
-          <p className="mt-1 text-sm text-[#554D5B]">
+          <h1 className="font-student-display text-3xl text-[#303344]">Trust Receipt</h1>
+          <p className="mt-1 text-sm text-[#5C6073]">
             Live record of who holds access, which fields were viewed, confirmed appointments, and
             one-click revocation.
           </p>
@@ -92,9 +92,9 @@ export function TrustReceiptPage({
         <button
           type="button"
           onClick={loadReceipts}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E0D8E6] bg-white px-3.5 py-2 text-sm font-medium text-[#19151D] hover:bg-[#F2ECFB]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#EAE7F2] bg-white px-3.5 py-2 text-sm font-medium text-[#303344] hover:bg-[#EBE6F8]"
         >
-          <RefreshCw className="h-4 w-4 text-[#61289E]" aria-hidden="true" />
+          <RefreshCw className="h-4 w-4 text-[#7663A8]" aria-hidden="true" />
           <span>Refresh</span>
         </button>
       </div>
@@ -106,7 +106,7 @@ export function TrustReceiptPage({
       {announcement && (
         <div
           role="status"
-          className="rounded-2xl border border-[#61289E]/30 bg-[#F2ECFB] p-4 text-sm font-medium text-[#19151D]"
+          className="rounded-2xl border border-[#7663A8]/30 bg-[#EBE6F8] p-4 text-sm font-medium text-[#303344]"
         >
           {announcement}
         </div>
@@ -115,28 +115,28 @@ export function TrustReceiptPage({
       {error && (
         <div
           role="alert"
-          className="rounded-2xl border border-[#80244F] bg-[#FCE8F2] p-4 text-sm text-[#19151D]"
+          className="rounded-2xl border border-[#A34B69] bg-[#FBEFF3] p-4 text-sm text-[#303344]"
         >
           {error}
         </div>
       )}
 
       {loading && receipts.length === 0 ? (
-        <div className="rounded-2xl border border-[#E0D8E6] bg-white p-6 text-sm text-[#554D5B]">
+        <div className="rounded-2xl border border-[#EAE7F2] bg-white p-6 text-sm text-[#5C6073]">
           Loading Trust Receipt…
         </div>
       ) : receipts.length === 0 ? (
-        <div className="rounded-2xl border border-[#E0D8E6] bg-white p-6 text-center">
-          <p className="text-base font-medium text-[#19151D]">
+        <div className="rounded-2xl border border-[#EAE7F2] bg-white p-6 text-center">
+          <p className="text-base font-medium text-[#303344]">
             You haven&apos;t shared a Care Card yet.
           </p>
-          <p className="mt-1 text-sm text-[#554D5B]">
+          <p className="mt-1 text-sm text-[#5C6073]">
             Your private reflections stay on your device until you review and approve a Care Card.
           </p>
           <button
             type="button"
             onClick={onStartCareCard}
-            className="mt-4 min-h-[44px] rounded-xl bg-[#61289E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4e1f81]"
+            className="mt-4 min-h-[44px] rounded-xl bg-[#7663A8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#655296]"
           >
             Draft a Care Card
           </button>
@@ -149,13 +149,13 @@ export function TrustReceiptPage({
             return (
               <article
                 key={receipt.passport_id}
-                className="space-y-5 rounded-2xl border border-[#E0D8E6] bg-white p-5"
+                className="space-y-5 rounded-2xl border border-[#EAE7F2] bg-white p-5"
               >
                 {/* Header & Revoke Control */}
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E0D8E6] pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EAE7F2] pb-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-bold text-[#19151D]">
+                      <h2 className="text-lg font-bold text-[#303344]">
                         Consent Passport ({receipt.passport_id})
                       </h2>
                       {receipt.revoked_at ? (
@@ -166,12 +166,12 @@ export function TrustReceiptPage({
                         <StatusBadge status="Expired" />
                       )}
                     </div>
-                    <p className="text-xs text-[#554D5B]">
+                    <p className="text-xs text-[#5C6073]">
                       Shared {formatTime(receipt.created_at)} · Consent ends{' '}
                       <strong>{formatTime(receipt.expires_at)}</strong>
                     </p>
                     {receipt.revoked_at && (
-                      <p className="text-xs font-semibold text-[#80244F]">
+                      <p className="text-xs font-semibold text-[#A34B69]">
                         Revoked at {formatTime(receipt.revoked_at)} — history retained below for
                         your records.
                       </p>
@@ -184,14 +184,14 @@ export function TrustReceiptPage({
                         type="button"
                         disabled={revokingId === receipt.passport_id}
                         onClick={() => handleRevoke(receipt.passport_id, laneNames)}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-[#80244F] bg-white px-4 py-2 text-sm font-semibold text-[#80244F] hover:bg-[#FCE8F2] disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-[#A34B69] bg-white px-4 py-2 text-sm font-semibold text-[#A34B69] hover:bg-[#FBEFF3] disabled:opacity-50"
                       >
                         <ShieldOff className="h-4 w-4" aria-hidden="true" />
                         <span>
                           {revokingId === receipt.passport_id ? 'Revoking…' : 'Revoke Access'}
                         </span>
                       </button>
-                      <p className="text-xs text-[#554D5B]">
+                      <p className="text-xs text-[#5C6073]">
                         Immediately ends access for {laneNames.join(' & ')}.
                       </p>
                     </div>
@@ -200,11 +200,11 @@ export function TrustReceiptPage({
 
                 {/* Confirmed Appointments Section (Separate) */}
                 <section aria-label="Confirmed appointments" className="space-y-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[#554D5B]">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[#5C6073]">
                     Confirmed first-contact appointments
                   </h3>
                   {receipt.appointments.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-[#E0D8E6] p-3 text-sm text-[#554D5B]">
+                    <p className="rounded-xl border border-dashed border-[#EAE7F2] p-3 text-sm text-[#5C6073]">
                       No appointment slot confirmed yet.
                     </p>
                   ) : (
@@ -212,22 +212,22 @@ export function TrustReceiptPage({
                       {receipt.appointments.map((appt) => (
                         <div
                           key={appt.case_id}
-                          className="rounded-xl border border-[#61289E]/25 bg-[#F2ECFB] p-3.5"
+                          className="rounded-xl border border-[#7663A8]/25 bg-[#EBE6F8] p-3.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#19151D]">
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#303344]">
                               <CalendarCheck
-                                className="h-4 w-4 text-[#61289E]"
+                                className="h-4 w-4 text-[#7663A8]"
                                 aria-hidden="true"
                               />
                               {appt.lane_label}
                             </span>
                             <StatusBadge status={appt.status} />
                           </div>
-                          <p className="mt-1 text-sm font-medium text-[#19151D]">
+                          <p className="mt-1 text-sm font-medium text-[#303344]">
                             {appt.slot_label}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#554D5B]">
+                          <p className="mt-0.5 text-xs text-[#5C6073]">
                             Staff contact: {appt.staff_name} · Case {appt.case_reference}
                           </p>
                         </div>
@@ -238,29 +238,29 @@ export function TrustReceiptPage({
 
                 {/* Per-Department Permissions (Shown even before anyone opens the card) */}
                 <section aria-label="Department permissions" className="space-y-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[#554D5B]">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[#5C6073]">
                     Department permissions &amp; expiry
                   </h3>
                   <div className="grid gap-3 md:grid-cols-2">
                     {receipt.grants.map((grant) => (
                       <div
                         key={grant.lane}
-                        className="rounded-xl border border-[#E0D8E6] bg-white p-3.5"
+                        className="rounded-xl border border-[#EAE7F2] bg-white p-3.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-[#19151D]">
+                          <span className="text-sm font-semibold text-[#303344]">
                             {grant.lane_label}
                           </span>
                           {grant.case_status && <StatusBadge status={grant.case_status} />}
                         </div>
-                        <p className="mt-1 text-xs text-[#554D5B]">
+                        <p className="mt-1 text-xs text-[#5C6073]">
                           Case {grant.case_reference} · Expires {formatTime(receipt.expires_at)}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {grant.granted_fields.map((f) => (
                             <span
                               key={f}
-                              className="rounded-full bg-[#F2ECFB] px-2.5 py-0.5 text-xs font-medium text-[#19151D]"
+                              className="rounded-full bg-[#EBE6F8] px-2.5 py-0.5 text-xs font-medium text-[#303344]"
                             >
                               {FIELD_DISPLAY[f] ?? f}
                             </span>
@@ -273,10 +273,10 @@ export function TrustReceiptPage({
 
                 {/* Chronological Disclosure Activity List */}
                 <section aria-label="Disclosure activity log" className="space-y-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[#554D5B]">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[#5C6073]">
                     Activity &amp; disclosure history
                   </h3>
-                  <ul className="divide-y divide-[#E0D8E6] rounded-xl border border-[#E0D8E6] bg-white">
+                  <ul className="divide-y divide-[#EAE7F2] rounded-xl border border-[#EAE7F2] bg-white">
                     {receipt.audit_history.map((entry) => (
                       <li
                         key={entry.id}
@@ -284,15 +284,15 @@ export function TrustReceiptPage({
                       >
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-[#19151D]">
+                            <span className="font-semibold text-[#303344]">
                               {entry.actor_name}
                             </span>
                             {entry.actor_lane_label && (
-                              <span className="rounded-full bg-[#F2ECFB] px-2 py-0.5 text-xs font-medium text-[#61289E]">
+                              <span className="rounded-full bg-[#EBE6F8] px-2 py-0.5 text-xs font-medium text-[#7663A8]">
                                 {entry.actor_lane_label}
                               </span>
                             )}
-                            <span className="text-xs text-[#554D5B]">
+                            <span className="text-xs text-[#5C6073]">
                               {entry.action === 'case_viewed' && 'viewed approved fields'}
                               {entry.action === 'trend_viewed' && 'viewed seven-day trend'}
                               {entry.action === 'consent_granted' && 'consent granted'}
@@ -302,7 +302,7 @@ export function TrustReceiptPage({
                             </span>
                           </div>
                           {entry.disclosed_fields.length > 0 && (
-                            <p className="text-xs text-[#554D5B]">
+                            <p className="text-xs text-[#5C6073]">
                               Fields:{' '}
                               {entry.disclosed_fields
                                 .map((f) => FIELD_DISPLAY[f] ?? f)
@@ -310,7 +310,7 @@ export function TrustReceiptPage({
                             </p>
                           )}
                         </div>
-                        <span className="inline-flex items-center gap-1 text-xs text-[#554D5B]">
+                        <span className="inline-flex items-center gap-1 text-xs text-[#5C6073]">
                           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                           {formatTime(entry.created_at)}
                         </span>
@@ -320,7 +320,7 @@ export function TrustReceiptPage({
                 </section>
 
                 {!receipt.is_active && (
-                  <div className="flex items-center gap-2 rounded-xl border border-[#E0D8E6] bg-[#FCE8F2]/60 p-3 text-xs text-[#80244F]">
+                  <div className="flex items-center gap-2 rounded-xl border border-[#EAE7F2] bg-[#FBEFF3]/60 p-3 text-xs text-[#A34B69]">
                     <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
                       Staff access is closed. This Trust Receipt and its audit history remain

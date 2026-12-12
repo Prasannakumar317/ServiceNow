@@ -91,15 +91,15 @@ const SAMPLE_30_DAYS: SampleDayPoint[] = [
 function calendarStyleForMood(mood: MoodLevel): string {
   switch (mood) {
     case 'Very Good':
-      return 'border-[#27856B]/50 bg-[#D7F4EA] text-[#1B1F2E]';
+      return 'border-[#4E745E]/50 bg-[#DCE9DF] text-[#303344]';
     case 'Good':
-      return 'border-[#27856B]/30 bg-[#E7F7F1] text-[#1B1F2E]';
+      return 'border-[#4E745E]/30 bg-[#EAF2EB] text-[#303344]';
     case 'Okay':
-      return 'border-[#346CB0]/30 bg-[#E9F2FE] text-[#1B1F2E]';
+      return 'border-[#5F7594]/30 bg-[#FFF9E6] text-[#303344]';
     case 'Low':
-      return 'border-[#6D48B5]/35 bg-[#F1ECFE] text-[#1B1F2E]';
+      return 'border-[#7663A8]/35 bg-[#EBE6F8] text-[#303344]';
     case 'Very Low':
-      return 'border-[#942958]/40 bg-[#FCEBF3] text-[#942958]';
+      return 'border-[#A34B69]/40 bg-[#FBEFF3] text-[#A34B69]';
   }
 }
 
@@ -122,29 +122,30 @@ export function MyProgressPage({
   const [category, setCategory] = useState<ProgressGoal['category']>('Wellbeing');
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>('2026-12-12');
 
-  // Reflect latest user-logged mood on Dec 12 in charts & calendar
+  // Reflect latest user-logged mood (or quick mood switch) on Dec 12 in charts & calendar
   const thirtyDayData = useMemo(() => {
     const latestToday = [...prototypeData.moodHistory]
       .reverse()
       .find((m) => m.isoDate === '2026-12-12' || m.dateLabel.includes('Dec 12'));
 
     return SAMPLE_30_DAYS.map((day) => {
-      if (day.isoDate === '2026-12-12' && latestToday) {
+      if (day.isoDate === '2026-12-12') {
+        const resolvedMood = prototypeData.todayMood ?? latestToday?.mood ?? day.mood;
         return {
           ...day,
-          mood: latestToday.mood,
-          moodScore: MOOD_TO_SCORE[latestToday.mood],
-          stress: latestToday.stressLevel ?? day.stress,
-          stressScore: latestToday.stressLevel
+          mood: resolvedMood,
+          moodScore: MOOD_TO_SCORE[resolvedMood],
+          stress: latestToday?.stressLevel ?? day.stress,
+          stressScore: latestToday?.stressLevel
             ? STRESS_TO_SCORE[latestToday.stressLevel]
             : day.stressScore,
-          sleepHours: latestToday.sleepHours ?? day.sleepHours,
-          note: latestToday.note || day.note,
+          sleepHours: latestToday?.sleepHours ?? day.sleepHours,
+          note: latestToday?.note || day.note,
         };
       }
       return day;
     });
-  }, [prototypeData.moodHistory]);
+  }, [prototypeData.moodHistory, prototypeData.todayMood]);
 
   const sevenDayData = useMemo(() => thirtyDayData.slice(-7), [thirtyDayData]);
   const selectedDayDetail =
@@ -172,15 +173,15 @@ export function MyProgressPage({
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-student-display text-3xl text-[#1B1F2E]">Progress Dashboard</h1>
-          <p className="mt-1 text-sm text-[#5A6278]">
+          <h1 className="font-student-display text-3xl text-[#303344]">Progress Dashboard</h1>
+          <p className="mt-1 text-sm text-[#5C6073]">
             Your 7-day mood, 30-day trend, stress patterns, mood calendar, and positive wins.
           </p>
         </div>
         <button
           type="button"
           onClick={onOpenToolkit}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#E7F7F1] px-4 py-2 text-xs font-semibold text-[#27856B] hover:bg-[#d5f2e7]"
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#EAF2EB] px-4 py-2 text-xs font-semibold text-[#4E745E] hover:bg-[#DCE9DF]"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           <span>Open Calm Toolkit</span>
@@ -189,67 +190,67 @@ export function MyProgressPage({
 
       {/* 5. Positive Progress Cards */}
       <section aria-label="Positive progress highlights" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-3xl border border-[#E2E6F3] bg-gradient-to-br from-[#E7F7F1] to-white p-5 shadow-xs">
+        <div className="rounded-3xl border border-[#EAE7F2] bg-gradient-to-br from-[#EAF2EB] to-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#27856B]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#4E745E]">
               Steady Days (30d)
             </span>
-            <Sun className="h-4 w-4 text-[#27856B]" aria-hidden="true" />
+            <Sun className="h-4 w-4 text-[#4E745E]" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-[#1B1F2E]">{goodOrBetterDays} days</p>
-          <p className="mt-1 text-xs text-[#5A6278]">
+          <p className="mt-2 text-3xl font-bold text-[#303344]">{goodOrBetterDays} days</p>
+          <p className="mt-1 text-xs text-[#5C6073]">
             Rated Good or Very Good across Nov 13 – Dec 12
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[#E2E6F3] bg-gradient-to-br from-[#F1ECFE] to-white p-5 shadow-xs">
+        <div className="rounded-3xl border border-[#EAE7F2] bg-gradient-to-br from-[#EBE6F8] to-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#6D48B5]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#7663A8]">
               Calm Toolkit Wins
             </span>
-            <Heart className="h-4 w-4 text-[#6D48B5]" aria-hidden="true" />
+            <Heart className="h-4 w-4 text-[#7663A8]" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-[#1B1F2E]">
+          <p className="mt-2 text-3xl font-bold text-[#303344]">
             {prototypeData.calmMinutesCompleted} min
           </p>
-          <p className="mt-1 text-xs text-[#5A6278]">
+          <p className="mt-1 text-xs text-[#5C6073]">
             {prototypeData.toolkitSessionsCount} grounding &amp; breathing resets completed
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[#E2E6F3] bg-gradient-to-br from-[#E9F2FE] to-white p-5 shadow-xs">
+        <div className="rounded-3xl border border-[#EAE7F2] bg-gradient-to-br from-[#FFF9E6] to-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#346CB0]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#5F7594]">
               7-Day Sleep Avg
             </span>
-            <Moon className="h-4 w-4 text-[#346CB0]" aria-hidden="true" />
+            <Moon className="h-4 w-4 text-[#5F7594]" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-[#1B1F2E]">{avgSevenDaySleep} hrs</p>
-          <p className="mt-1 text-xs text-[#5A6278]">
+          <p className="mt-2 text-3xl font-bold text-[#303344]">{avgSevenDaySleep} hrs</p>
+          <p className="mt-1 text-xs text-[#5C6073]">
             Tracking sleep helps catch fatigue early
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[#E2E6F3] bg-gradient-to-br from-[#FCEBF3] to-white p-5 shadow-xs">
+        <div className="rounded-3xl border border-[#EAE7F2] bg-gradient-to-br from-[#FBEFF3] to-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#942958]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#A34B69]">
               Micro-Goals Progress
             </span>
-            <Award className="h-4 w-4 text-[#942958]" aria-hidden="true" />
+            <Award className="h-4 w-4 text-[#A34B69]" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-[#1B1F2E]">
+          <p className="mt-2 text-3xl font-bold text-[#303344]">
             {completedCount}/{prototypeData.goals.length}
           </p>
-          <p className="mt-1 text-xs text-[#5A6278]">{pct}% completed this week</p>
+          <p className="mt-1 text-xs text-[#5C6073]">{pct}% completed this week</p>
         </div>
       </section>
 
       {/* 1. Seven-Day Mood Chart + 3. Stress Levels */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-3xl border border-[#E2E6F3] bg-white p-5 shadow-xs space-y-3">
+        <section className="rounded-3xl border border-[#EAE7F2] bg-white p-5 shadow-xs space-y-3">
           <div>
-            <h2 className="text-base font-bold text-[#1B1F2E]">Seven-Day Mood Chart</h2>
-            <p className="text-xs text-[#5A6278]">
+            <h2 className="text-base font-bold text-[#303344]">Seven-Day Mood Chart</h2>
+            <p className="text-xs text-[#5C6073]">
               Dec 06 – Dec 12 · 1 (Very Low) to 5 (Very Good)
             </p>
           </div>
@@ -258,54 +259,54 @@ export function MyProgressPage({
               <AreaChart data={sevenDayData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="pbMoodGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6D48B5" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#6D48B5" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#7663A8" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#7663A8" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E6F3" />
-                <XAxis dataKey="shortDate" tick={{ fill: '#5A6278', fontSize: 11 }} />
-                <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fill: '#5A6278', fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EAE7F2" />
+                <XAxis dataKey="shortDate" tick={{ fill: '#5C6073', fontSize: 11 }} />
+                <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fill: '#5C6073', fontSize: 11 }} />
                 <Tooltip
                   formatter={(value: number, _name, item) => [
                     `${value}/5 (${(item.payload as SampleDayPoint).mood})`,
                     'Mood',
                   ]}
-                  contentStyle={{ borderRadius: '12px', borderColor: '#E2E6F3', fontSize: '12px' }}
+                  contentStyle={{ borderRadius: '12px', borderColor: '#EAE7F2', fontSize: '12px' }}
                 />
                 <Area
                   type="monotone"
                   dataKey="moodScore"
-                  stroke="#6D48B5"
+                  stroke="#7663A8"
                   strokeWidth={2.5}
                   fill="url(#pbMoodGrad)"
-                  dot={{ r: 4, fill: '#6D48B5' }}
+                  dot={{ r: 4, fill: '#7663A8' }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[#E2E6F3] bg-white p-5 shadow-xs space-y-3">
+        <section className="rounded-3xl border border-[#EAE7F2] bg-white p-5 shadow-xs space-y-3">
           <div>
-            <h2 className="text-base font-bold text-[#1B1F2E]">Stress Levels (Last 7 Days)</h2>
-            <p className="text-xs text-[#5A6278]">
+            <h2 className="text-base font-bold text-[#303344]">Stress Levels (Last 7 Days)</h2>
+            <p className="text-xs text-[#5C6073]">
               Dec 06 – Dec 12 · 1 (Low) to 4 (Very High)
             </p>
           </div>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={sevenDayData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E6F3" />
-                <XAxis dataKey="shortDate" tick={{ fill: '#5A6278', fontSize: 11 }} />
-                <YAxis domain={[0, 4]} ticks={[1, 2, 3, 4]} tick={{ fill: '#5A6278', fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EAE7F2" />
+                <XAxis dataKey="shortDate" tick={{ fill: '#5C6073', fontSize: 11 }} />
+                <YAxis domain={[0, 4]} ticks={[1, 2, 3, 4]} tick={{ fill: '#5C6073', fontSize: 11 }} />
                 <Tooltip
                   formatter={(value: number, _name, item) => [
                     `${value}/4 (${(item.payload as SampleDayPoint).stress})`,
                     'Stress',
                   ]}
-                  contentStyle={{ borderRadius: '12px', borderColor: '#E2E6F3', fontSize: '12px' }}
+                  contentStyle={{ borderRadius: '12px', borderColor: '#EAE7F2', fontSize: '12px' }}
                 />
-                <Bar dataKey="stressScore" fill="#346CB0" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="stressScore" fill="#5F7594" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -313,21 +314,21 @@ export function MyProgressPage({
       </div>
 
       {/* 2. Monthly Mood Trend (30 Days) */}
-      <section className="rounded-3xl border border-[#E2E6F3] bg-white p-5 shadow-xs space-y-3">
+      <section className="rounded-3xl border border-[#EAE7F2] bg-white p-5 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-[#1B1F2E]">Monthly Mood &amp; Stress Trend</h2>
-            <p className="text-xs text-[#5A6278]">
+            <h2 className="text-base font-bold text-[#303344]">Monthly Mood &amp; Stress Trend</h2>
+            <p className="text-xs text-[#5C6073]">
               30-day overview (Nov 13 – Dec 12, 2026) comparing mood and stress over exam season
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs text-[#5A6278]">
+          <div className="flex items-center gap-4 text-xs text-[#5C6073]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#27856B]" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#4E745E]" aria-hidden="true" />
               Mood (1–5)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#942958]" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#A34B69]" aria-hidden="true" />
               Stress (1–4)
             </span>
           </div>
@@ -335,32 +336,32 @@ export function MyProgressPage({
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={thirtyDayData} margin={{ top: 10, right: 14, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E6F3" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#EAE7F2" />
               <XAxis
                 dataKey="shortDate"
                 interval={4}
-                tick={{ fill: '#5A6278', fontSize: 11 }}
+                tick={{ fill: '#5C6073', fontSize: 11 }}
               />
-              <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fill: '#5A6278', fontSize: 11 }} />
+              <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fill: '#5C6073', fontSize: 11 }} />
               <Tooltip
-                contentStyle={{ borderRadius: '12px', borderColor: '#E2E6F3', fontSize: '12px' }}
+                contentStyle={{ borderRadius: '12px', borderColor: '#EAE7F2', fontSize: '12px' }}
               />
               <Line
                 type="monotone"
                 dataKey="moodScore"
                 name="Mood (1-5)"
-                stroke="#27856B"
+                stroke="#4E745E"
                 strokeWidth={2.5}
-                dot={{ r: 2.5, fill: '#27856B' }}
+                dot={{ r: 2.5, fill: '#4E745E' }}
               />
               <Line
                 type="monotone"
                 dataKey="stressScore"
                 name="Stress (1-4)"
-                stroke="#942958"
+                stroke="#A34B69"
                 strokeWidth={2}
                 strokeDasharray="4 4"
-                dot={{ r: 2.5, fill: '#942958' }}
+                dot={{ r: 2.5, fill: '#A34B69' }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -368,13 +369,13 @@ export function MyProgressPage({
       </section>
 
       {/* 4. Interactive Mood Calendar */}
-      <section className="rounded-3xl border border-[#E2E6F3] bg-white p-5 shadow-xs space-y-4">
+      <section className="rounded-3xl border border-[#EAE7F2] bg-white p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-[#6D48B5]" aria-hidden="true" />
+            <Calendar className="h-5 w-5 text-[#7663A8]" aria-hidden="true" />
             <div>
-              <h2 className="text-base font-bold text-[#1B1F2E]">30-Day Mood Calendar</h2>
-              <p className="text-xs text-[#5A6278]">Tap any day to inspect mood, stress, and notes</p>
+              <h2 className="text-base font-bold text-[#303344]">30-Day Mood Calendar</h2>
+              <p className="text-xs text-[#5C6073]">Tap any day to inspect mood, stress, and notes</p>
             </div>
           </div>
 
@@ -400,7 +401,7 @@ export function MyProgressPage({
                 onClick={() => setSelectedCalendarDate(day.isoDate)}
                 aria-pressed={isSelected}
                 className={`flex flex-col items-start rounded-2xl border p-2.5 text-left transition ${calendarStyleForMood(day.mood)} ${
-                  isSelected ? 'ring-2 ring-[#6D48B5] shadow-xs' : 'hover:opacity-90'
+                  isSelected ? 'ring-2 ring-[#7663A8] shadow-xs' : 'hover:opacity-90'
                 }`}
               >
                 <span className="text-[10px] font-bold uppercase opacity-75">
@@ -414,10 +415,10 @@ export function MyProgressPage({
         </div>
 
         {/* Selected Day Inspection Card */}
-        <div className="rounded-2xl border border-[#E2E6F3] bg-[#F6F8FC] p-4">
+        <div className="rounded-2xl border border-[#EAE7F2] bg-[#FAF9F6] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-[#1B1F2E]">
+              <span className="text-sm font-bold text-[#303344]">
                 {selectedDayDetail.shortDate}, 2026
               </span>
               <span
@@ -426,23 +427,23 @@ export function MyProgressPage({
                 {selectedDayDetail.mood}
               </span>
             </div>
-            <span className="text-xs text-[#5A6278]">
+            <span className="text-xs text-[#5C6073]">
               Stress: <strong>{selectedDayDetail.stress}</strong> · Sleep:{' '}
               <strong>{selectedDayDetail.sleepHours}h</strong>
             </span>
           </div>
-          <p className="mt-1.5 text-sm text-[#1B1F2E]">{selectedDayDetail.note}</p>
+          <p className="mt-1.5 text-sm text-[#303344]">{selectedDayDetail.note}</p>
         </div>
       </section>
 
       {/* Weekly Micro-Goals */}
-      <section className="rounded-3xl border border-[#E2E6F3] bg-white p-6 shadow-xs space-y-4">
+      <section className="rounded-3xl border border-[#EAE7F2] bg-white p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[#6D48B5]" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-[#1B1F2E]">Personal Micro-Goals</h2>
+            <TrendingUp className="h-5 w-5 text-[#7663A8]" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-[#303344]">Personal Micro-Goals</h2>
           </div>
-          <span className="rounded-full bg-[#F1ECFE] px-3 py-1 text-xs font-semibold text-[#6D48B5]">
+          <span className="rounded-full bg-[#EBE6F8] px-3 py-1 text-xs font-semibold text-[#7663A8]">
             {pct}% complete
           </span>
         </div>
@@ -453,13 +454,13 @@ export function MyProgressPage({
             value={goalTitle}
             onChange={(e) => setGoalTitle(e.target.value)}
             placeholder="Add a gentle, realistic step (e.g., 10-min walk after lunch)…"
-            className="min-h-[44px] flex-1 rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] px-3.5 py-2 text-sm"
+            className="min-h-[44px] flex-1 rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] px-3.5 py-2 text-sm"
           />
           <select
             aria-label="Goal category"
             value={category}
             onChange={(e) => setCategory(e.target.value as ProgressGoal['category'])}
-            className="min-h-[44px] rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] px-3 py-2 text-sm"
+            className="min-h-[44px] rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] px-3 py-2 text-sm"
           >
             <option value="Wellbeing">Wellbeing</option>
             <option value="Sleep">Sleep</option>
@@ -468,7 +469,7 @@ export function MyProgressPage({
           </select>
           <button
             type="submit"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#6D48B5] px-4 py-2 text-sm font-semibold text-white hover:bg-[#543496]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#7663A8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#655296]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Add</span>
@@ -479,7 +480,7 @@ export function MyProgressPage({
           {prototypeData.goals.map((goal) => (
             <li
               key={goal.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E6F3] bg-[#F6F8FC] px-4 py-3"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-[#EAE7F2] bg-[#FAF9F6] px-4 py-3"
             >
               <button
                 type="button"
@@ -487,13 +488,13 @@ export function MyProgressPage({
                 className="flex flex-1 items-center gap-3 text-left"
               >
                 {goal.completed ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#27856B]" aria-hidden="true" />
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#4E745E]" aria-hidden="true" />
                 ) : (
-                  <Circle className="h-5 w-5 shrink-0 text-[#5A6278]" aria-hidden="true" />
+                  <Circle className="h-5 w-5 shrink-0 text-[#5C6073]" aria-hidden="true" />
                 )}
                 <span
                   className={`text-sm ${
-                    goal.completed ? 'line-through text-[#5A6278]' : 'font-medium text-[#1B1F2E]'
+                    goal.completed ? 'line-through text-[#5C6073]' : 'font-medium text-[#303344]'
                   }`}
                 >
                   {goal.title}
@@ -501,14 +502,14 @@ export function MyProgressPage({
               </button>
 
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5A6278]">
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5C6073]">
                   {goal.category}
                 </span>
                 <button
                   type="button"
                   onClick={() => onDeleteGoal(goal.id)}
                   aria-label={`Delete goal ${goal.title}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5A6278] hover:bg-[#FCEBF3] hover:text-[#942958]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5C6073] hover:bg-[#FBEFF3] hover:text-[#A34B69]"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>

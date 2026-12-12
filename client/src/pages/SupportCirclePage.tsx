@@ -27,7 +27,7 @@ export function SupportCirclePage({
     crisisPlan?.authorized_action ?? 'Notify my campus care coordinator for a wellness check'
   );
   const [planRecipient, setPlanRecipient] = useState(
-    crisisPlan?.authorized_recipient ?? (contacts[0]?.name || 'Campus Care Coordinator (Demo)')
+    crisisPlan?.authorized_recipient ?? (contacts[0]?.name || 'Campus Care Coordinator')
   );
   const [planNotes, setPlanNotes] = useState(
     crisisPlan?.notes ?? 'Prefer text or quiet check-in first.'
@@ -59,8 +59,8 @@ export function SupportCirclePage({
   return (
     <div className="animate-pb-in space-y-6">
       <div>
-        <h1 className="font-student-display text-3xl text-[#1B1F2E]">Support Circle</h1>
-        <p className="mt-1 text-sm text-[#5A6278]">
+        <h1 className="font-student-display text-3xl text-[#303344]">Support Circle</h1>
+        <p className="mt-1 text-sm text-[#5C6073]">
           Manage friends, family, or mentors you trust—plus your optional calm-state safety plan.
         </p>
       </div>
@@ -74,16 +74,16 @@ export function SupportCirclePage({
       />
 
       {/* Preserved Ulysses Contract calm-state safety plan */}
-      <section className="rounded-3xl border border-[#E2E6F3] bg-white p-6 shadow-xs space-y-4">
+      <section className="rounded-3xl border border-[#EAE7F2] bg-white p-6 shadow-xs space-y-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F1ECFE] text-[#6D48B5]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBE6F8] text-[#7663A8]">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#1B1F2E]">
+            <h2 className="text-lg font-bold text-[#303344]">
               Calm-State Safety Plan (Ulysses Contract)
             </h2>
-            <p className="text-xs text-[#5A6278]">
+            <p className="text-xs text-[#5C6073]">
               Optional: pre-authorize one specific step to appear on your Urgent Help screen if you
               ever open it. Nothing ever sends automatically.
             </p>
@@ -91,7 +91,7 @@ export function SupportCirclePage({
         </div>
 
         {statusMsg && (
-          <p role="status" className="rounded-xl bg-[#E7F7F1] px-3 py-2 text-xs font-semibold text-[#27856B]">
+          <p role="status" className="rounded-xl bg-[#EAF2EB] px-3 py-2 text-xs font-semibold text-[#4E745E]">
             {statusMsg}
           </p>
         )}
@@ -99,7 +99,7 @@ export function SupportCirclePage({
         <form onSubmit={handleSavePlan} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="sc-plan-action" className="block text-xs font-semibold text-[#1B1F2E]">
+              <label htmlFor="sc-plan-action" className="block text-xs font-semibold text-[#303344]">
                 Pre-authorized action
               </label>
               <input
@@ -108,12 +108,12 @@ export function SupportCirclePage({
                 required
                 value={planAction}
                 onChange={(e) => setPlanAction(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="sc-plan-recipient" className="block text-xs font-semibold text-[#1B1F2E]">
+              <label htmlFor="sc-plan-recipient" className="block text-xs font-semibold text-[#303344]">
                 Authorized recipient
               </label>
               <input
@@ -122,13 +122,13 @@ export function SupportCirclePage({
                 required
                 value={planRecipient}
                 onChange={(e) => setPlanRecipient(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="sc-plan-notes" className="block text-xs font-semibold text-[#1B1F2E]">
+            <label htmlFor="sc-plan-notes" className="block text-xs font-semibold text-[#303344]">
               Preferences or notes
             </label>
             <textarea
@@ -136,14 +136,14 @@ export function SupportCirclePage({
               rows={2}
               value={planNotes}
               onChange={(e) => setPlanNotes(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] p-3 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] p-3 text-sm"
             />
           </div>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              className="min-h-[44px] rounded-xl bg-[#6D48B5] px-5 py-2 text-sm font-semibold text-white hover:bg-[#543496]"
+              className="min-h-[44px] rounded-xl bg-[#7663A8] px-5 py-2 text-sm font-semibold text-white hover:bg-[#655296]"
             >
               {crisisPlan ? 'Update Safety Plan' : 'Save Safety Plan'}
             </button>
@@ -151,7 +151,7 @@ export function SupportCirclePage({
               <button
                 type="button"
                 onClick={handleClearPlan}
-                className="min-h-[44px] rounded-xl border border-[#E2E6F3] bg-white px-4 py-2 text-sm font-medium text-[#5A6278] hover:bg-[#FCEBF3] hover:text-[#942958]"
+                className="min-h-[44px] rounded-xl border border-[#EAE7F2] bg-white px-4 py-2 text-sm font-medium text-[#5C6073] hover:bg-[#FBEFF3] hover:text-[#A34B69]"
               >
                 Clear Plan
               </button>

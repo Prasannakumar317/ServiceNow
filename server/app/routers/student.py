@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_student_session
 from app.config import CRISIS_RESOURCES, LANE_DEFAULT_STAFF, LANE_LABELS
+from app.safety_classifier import classify_message_safety, generate_companion_chat_reply
 from app.consent_guard import (
     build_preview_projection,
     build_staff_case_summary,
@@ -32,12 +33,16 @@ from app.schemas import (
     AuditEntryOut,
     CareCardShareRequest,
     CareCardShareResponse,
+    CompanionChatOut,
+    CompanionChatRequest,
     CrisisPlanInput,
     CrisisPlanOut,
     CrisisResourceOut,
     DailySignalOut,
     GrantPermissionOut,
     PreviewProjectionOut,
+    SafetyClassifyOut,
+    SafetyClassifyRequest,
     SessionInfo,
     SimulateCrisisPlanResponse,
     TimelineResponse,
@@ -572,4 +577,27 @@ def simulate_crisis_plan(
             f"with '{plan.authorized_recipient}'. No real call, message, or dispatch was triggered."
         ),
         timestamp=to_iso_utc(utcnow()),
+    )
+
+
+@router.post("/safety/classify", response_model=SafetyClassifyOut)
+def classify_student_message_safety(
+    payload: SafetyClassifyRequest,
+    _session: SessionInfo = Depends(require_student_session),
+):
+    """Run the two-stage Tier 3 safety pre-screen and structured classifier with 5-message sliding window."""
+    result = classify_message_safety(payload.message, history=payload.history)
+    return SafetyClassifyOut(**result.model_dump())
+
+
+@router.post("/companion/chat", response_model=CompanionChatOut)
+def student_companion_chat(
+    payload: CompanionChatRequest,
+    _session: SessionInfo = Depends(require_student_session),
+):
+    """Safety-first companion chat endpoint (does not store raw messages in database)."""
+    out = generate_companion_chat_reply(payload.message, history=payload.history)
+    return CompanionChatOut(
+        reply=out["reply"],
+        safety=SafetyClassifyOut(**out["safety"].model_dump()),
     )

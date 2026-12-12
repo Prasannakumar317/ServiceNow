@@ -1,7 +1,7 @@
 """Pydantic request and response schemas for PulseBridge."""
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.config import VALID_LANES
@@ -277,3 +277,57 @@ class SimulateCrisisPlanResponse(BaseModel):
     authorized_recipient: str
     message: str
     timestamp: str
+
+
+class SafetyHistoryItem(BaseModel):
+    """Single turn in the sliding-window history passed to the safety classifier."""
+
+    role: str = Field(default="user", max_length=32)
+    text: str = Field(..., min_length=1, max_length=4000)
+
+
+class SafetyClassifyRequest(BaseModel):
+    """Request payload for the two-stage Tier 3 safety & intent classifier."""
+
+    message: str = Field(..., min_length=1, max_length=4000)
+    history: list[SafetyHistoryItem] = Field(default_factory=list, max_length=20)
+
+
+class SafetyClassifyOut(BaseModel):
+    """Structured Stage A + Stage B safety classification output."""
+
+    tier: Literal["TIER_1", "TIER_2", "TIER_3"]
+    category: Literal[
+        "SAFE_OR_IDIOM",
+        "PAST_TENSE_RECOVERY",
+        "ROUTINE_STRESS",
+        "PASSIVE_HOPELESSNESS",
+        "ACTIVE_SUICIDAL_OR_SELF_HARM",
+    ]
+    is_idiom_or_hyperbole: bool
+    is_past_tense_or_negated: bool
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    reason: str
+    stage: Literal[
+        "stage_a_override",
+        "stage_b_gemini",
+        "stage_b_gemini_blocked",
+        "stage_b_fallback",
+    ]
+    urgent: bool
+    crisis_reply: Optional[str] = None
+    helpline_metadata: Optional[dict[str, Any]] = None
+
+
+class CompanionChatRequest(BaseModel):
+    """Request payload for backend safety-first companion chat."""
+
+    message: str = Field(..., min_length=1, max_length=4000)
+    history: list[SafetyHistoryItem] = Field(default_factory=list, max_length=20)
+
+
+class CompanionChatOut(BaseModel):
+    """Response payload for backend safety-first companion chat."""
+
+    reply: str
+    safety: SafetyClassifyOut

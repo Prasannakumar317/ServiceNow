@@ -138,7 +138,7 @@ export const DEFAULT_PROTOTYPE_DATA: StudentPrototypeData = {
   ],
   settings: {
     defaultExpiryDays: 7,
-    enableLocalLlm: true,
+    enableLocalLlm: false,
     discreetMode: false,
     dailyReminderEnabled: true,
   },
@@ -745,6 +745,30 @@ export function mockUrgentHelpOverview(): UrgentHelpOverview {
   const db = loadMockBackend();
   return {
     resources: [
+      {
+        id: 'tele-manas',
+        title: 'Tele-MANAS (National 24/7 Helpline)',
+        contact: 'Call 14416 or 1-800-891-4416 (24/7 free, confidential)',
+        configured: true,
+        availability: 'External public service; PulseBridge never places automatic calls or shares chat transcripts.',
+        kind: 'national',
+      },
+      {
+        id: 'kiran-helpline',
+        title: 'KIRAN Mental Health Helpline',
+        contact: 'Call 1800-599-0019 (24/7 national helpline)',
+        configured: true,
+        availability: 'External public service; free and confidential human support.',
+        kind: 'national',
+      },
+      {
+        id: 'aasra-helpline',
+        title: 'AASRA Crisis Support',
+        contact: 'Call +91 9820466726 (24/7 emotional crisis helpline)',
+        configured: true,
+        availability: 'External public service; PulseBridge never shares raw chat transcripts.',
+        kind: 'national',
+      },
       {
         id: 'campus-crisis-line',
         title: 'Campus After-Hours Crisis Support',

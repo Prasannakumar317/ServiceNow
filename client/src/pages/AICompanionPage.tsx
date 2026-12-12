@@ -16,8 +16,17 @@ import {
   loadConversationHistory,
   saveConversationHistory,
 } from '../lib/companionBot';
-import { type LocalLlmStatus, probeLocalLlm, streamLocalLlmReply } from '../lib/localLlm';
-import type { ExtractedSignals } from '../lib/signalExtractor';
+import {
+  classifySafetyWithLocalLlm,
+  type LocalLlmStatus,
+  probeLocalLlm,
+  streamLocalLlmReply,
+} from '../lib/localLlm';
+import {
+  classifyMessageSafetyLocal,
+  CRISIS_SUPPORT_REPLY,
+  type ExtractedSignals,
+} from '../lib/signalExtractor';
 import type { ChatMessage, CompanionConversation, SessionInfo } from '../types';
 
 interface AICompanionPageProps {
@@ -60,7 +69,7 @@ export function AICompanionPage({
     baseUrl: 'http://localhost:11434',
     model: 'llama3.2:latest',
   });
-  const [useLocalLlm, setUseLocalLlm] = useState(enableLocalLlmSetting);
+  const [useLocalLlm, setUseLocalLlm] = useState(false);
 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const typingTimerRef = useRef<number | null>(null);
@@ -77,7 +86,9 @@ export function AICompanionPage({
   }, []);
 
   useEffect(() => {
-    setUseLocalLlm(enableLocalLlmSetting);
+    if (!enableLocalLlmSetting) {
+      setUseLocalLlm(false);
+    }
   }, [enableLocalLlmSetting]);
 
   useEffect(() => {
@@ -158,21 +169,23 @@ export function AICompanionPage({
       timestamp: nowLabel,
     };
 
+    // Stage A + Stage B safety check (with 5-message sliding window) before generating normal chat replies
+    const safetyA = classifyMessageSafetyLocal(trimmed, messages);
     const generated = generateCompanionReply(trimmed, messages);
     setLastExtracted(generated.signals);
     setDraftInput('');
 
-    if (generated.urgent) {
+    if (generated.urgent || safetyA.urgent) {
       const botMsg: ChatMessage = {
         id: `m-bot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         sender: 'pulsebridge',
-        text: generated.reply,
+        text: generated.urgent ? generated.reply : CRISIS_SUPPORT_REPLY,
         timestamp: nowLabel,
       };
       const nextMsgs = [...messages, studentMsg, botMsg];
       setMessages(nextMsgs);
       persistCurrentConversation(nextMsgs, activeConvId);
-      setLiveReplyAnnouncement(`PulseBridge replied: ${generated.reply}`);
+      setLiveReplyAnnouncement(`PulseBridge replied: ${botMsg.text}`);
       onOpenUrgentHelp();
       return;
     }
@@ -202,10 +215,36 @@ export function AICompanionPage({
       return;
     }
 
-    // Optional local Ollama streaming fallback
-    const botMsgId = `m-bot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setMessages([...withUser, { id: botMsgId, sender: 'pulsebridge', text: '…', timestamp: nowLabel }]);
+    // Stage B LLM Safety Classifier (5-message sliding window) before normal streaming chat reply
     setIsTyping(true);
+    if (safetyA.needsStageBLlm) {
+      const safetyB = await classifySafetyWithLocalLlm({
+        baseUrl: llmStatus.baseUrl,
+        model: llmStatus.model,
+        userMessage: trimmed,
+        history: messages.slice(-5),
+        fallback: safetyA,
+      });
+      if (safetyB.urgent || safetyB.tier === 'TIER_3') {
+        const crisisMsg: ChatMessage = {
+          id: `m-bot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          sender: 'pulsebridge',
+          text: CRISIS_SUPPORT_REPLY,
+          timestamp: nowLabel,
+        };
+        const finalMsgs = [...withUser, crisisMsg];
+        setMessages(finalMsgs);
+        persistCurrentConversation(finalMsgs, activeConvId);
+        setIsTyping(false);
+        setLiveReplyAnnouncement(`PulseBridge replied: ${CRISIS_SUPPORT_REPLY}`);
+        onOpenUrgentHelp();
+        return;
+      }
+    }
+
+    // Optional local Ollama streaming with clean fallback (never shows duplicate "..." bubble)
+    const botMsgId = `m-bot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let addedStreamBubble = false;
 
     try {
       const finalReply = await streamLocalLlmReply({
@@ -216,12 +255,30 @@ export function AICompanionPage({
         studentFirstName: firstName,
         selectedDay,
         onPartialReply: (partial) => {
-          setMessages((prev) =>
-            prev.map((m) => (m.id === botMsgId ? { ...m, text: partial } : m))
-          );
+          if (!addedStreamBubble) {
+            addedStreamBubble = true;
+            setMessages([...withUser, { id: botMsgId, sender: 'pulsebridge', text: partial, timestamp: nowLabel }]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === botMsgId ? { ...m, text: partial } : m))
+            );
+          }
         },
       });
-      const resolved = finalReply || generated.reply;
+      const resolved = finalReply.trim();
+      if (!resolved) {
+        const finalMsgs = withUser.concat({
+          id: botMsgId,
+          sender: 'pulsebridge',
+          text: CRISIS_SUPPORT_REPLY,
+          timestamp: nowLabel,
+        });
+        setMessages(finalMsgs);
+        persistCurrentConversation(finalMsgs, activeConvId);
+        setLiveReplyAnnouncement(`PulseBridge replied: ${CRISIS_SUPPORT_REPLY}`);
+        onOpenUrgentHelp();
+        return;
+      }
       const finalMsgs = withUser.concat({
         id: botMsgId,
         sender: 'pulsebridge',
@@ -231,16 +288,23 @@ export function AICompanionPage({
       setMessages(finalMsgs);
       persistCurrentConversation(finalMsgs, activeConvId);
       setLiveReplyAnnouncement(`PulseBridge replied: ${resolved}`);
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toUpperCase() : '';
+      const isSafetyBlocked =
+        msg.includes('SAFETY') || msg.includes('PROHIBITED') || msg.includes('BLOCKLIST');
+      const fallbackText = isSafetyBlocked ? CRISIS_SUPPORT_REPLY : generated.reply;
       const finalMsgs = withUser.concat({
         id: botMsgId,
         sender: 'pulsebridge',
-        text: generated.reply,
+        text: fallbackText,
         timestamp: nowLabel,
       });
       setMessages(finalMsgs);
       persistCurrentConversation(finalMsgs, activeConvId);
-      setLiveReplyAnnouncement(`PulseBridge replied: ${generated.reply}`);
+      setLiveReplyAnnouncement(`PulseBridge replied: ${fallbackText}`);
+      if (isSafetyBlocked) {
+        onOpenUrgentHelp();
+      }
     } finally {
       setIsTyping(false);
     }
@@ -266,8 +330,8 @@ export function AICompanionPage({
       {/* Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-student-display text-3xl text-[#1B1F2E]">AI Companion</h1>
-          <p className="mt-1 text-sm text-[#5A6278]">
+          <h1 className="font-student-display text-3xl text-[#303344]">AI Companion</h1>
+          <p className="mt-1 text-sm text-[#5C6073]">
             A supportive AI friend to talk through stress, sleep, or school. Not a therapist or
             medical service.
           </p>
@@ -277,16 +341,16 @@ export function AICompanionPage({
           <button
             type="button"
             onClick={() => setShowHistoryDrawer((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E6F3] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1B1F2E] hover:bg-[#F1ECFE]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#EAE7F2] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#303344] hover:bg-[#EBE6F8]"
           >
-            <History className="h-3.5 w-3.5 text-[#6D48B5]" aria-hidden="true" />
+            <History className="h-3.5 w-3.5 text-[#7663A8]" aria-hidden="true" />
             <span>History ({historyList.length})</span>
           </button>
 
           <button
             type="button"
             onClick={handleNewChat}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#6D48B5] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#543496]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#7663A8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#655296]"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>New Chat</span>
@@ -295,7 +359,7 @@ export function AICompanionPage({
           <button
             type="button"
             onClick={onOpenUrgentHelp}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#942958]/40 bg-[#FCEBF3] px-3.5 py-1.5 text-xs font-semibold text-[#942958] hover:bg-[#f8d8e6]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#A34B69]/40 bg-[#FBEFF3] px-3.5 py-1.5 text-xs font-semibold text-[#A34B69] hover:bg-[#F5DFEA]"
           >
             <LifeBuoy className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Talk to a human</span>
@@ -308,15 +372,15 @@ export function AICompanionPage({
         {showHistoryDrawer && (
           <aside
             aria-label="Conversation history"
-            className="rounded-3xl border border-[#E2E6F3] bg-white p-4 shadow-xs lg:col-span-4 space-y-3"
+            className="rounded-3xl border border-[#EAE7F2] bg-white p-4 shadow-xs lg:col-span-4 space-y-3"
           >
-            <div className="flex items-center justify-between border-b border-[#E2E6F3] pb-2.5">
-              <h2 className="text-sm font-bold text-[#1B1F2E]">Conversation History</h2>
+            <div className="flex items-center justify-between border-b border-[#EAE7F2] pb-2.5">
+              <h2 className="text-sm font-bold text-[#303344]">Conversation History</h2>
               {historyList.length > 0 && (
                 <button
                   type="button"
                   onClick={handleClearHistory}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#942958] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#A34B69] hover:underline"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
                   <span>Clear</span>
@@ -325,7 +389,7 @@ export function AICompanionPage({
             </div>
 
             {historyList.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#5A6278]">
+              <p className="py-6 text-center text-xs text-[#5C6073]">
                 Previous chats will appear here after you send messages or start a new chat.
               </p>
             ) : (
@@ -339,14 +403,14 @@ export function AICompanionPage({
                         onClick={() => handleLoadConversation(conv)}
                         className={`w-full rounded-2xl border p-3 text-left transition ${
                           isCurrent
-                            ? 'border-[#6D48B5] bg-[#F1ECFE]'
-                            : 'border-[#E2E6F3] bg-[#F6F8FC] hover:bg-[#F1ECFE]/60'
+                            ? 'border-[#7663A8] bg-[#EBE6F8]'
+                            : 'border-[#EAE7F2] bg-[#FAF9F6] hover:bg-[#EBE6F8]/60'
                         }`}
                       >
-                        <p className="text-xs font-semibold text-[#1B1F2E] truncate">
+                        <p className="text-xs font-semibold text-[#303344] truncate">
                           {conv.title}
                         </p>
-                        <p className="mt-1 text-[11px] text-[#5A6278]">
+                        <p className="mt-1 text-[11px] text-[#5C6073]">
                           {conv.messages.length} messages · {conv.updatedAt}
                         </p>
                       </button>
@@ -361,32 +425,32 @@ export function AICompanionPage({
         {/* Main Chat Card */}
         <section
           aria-labelledby="companion-chat-heading"
-          className={`rounded-3xl border border-[#E2E6F3] bg-white p-5 shadow-xs ${
+          className={`rounded-3xl border border-[#EAE7F2] bg-white p-5 shadow-xs ${
             showHistoryDrawer ? 'lg:col-span-8' : 'lg:col-span-12'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E6F3] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE7F2] pb-3">
             <div>
-              <h2 id="companion-chat-heading" className="text-base font-bold text-[#1B1F2E]">
+              <h2 id="companion-chat-heading" className="text-base font-bold text-[#303344]">
                 PulseBridge Companion
               </h2>
-              <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#5A6278]">
-                <Lock className="h-3.5 w-3.5 text-[#27856B]" aria-hidden="true" />
+              <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#5C6073]">
+                <Lock className="h-3.5 w-3.5 text-[#4E745E]" aria-hidden="true" />
                 <span>Private in your browser · Never shared with staff · Not a therapist</span>
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E6F3] bg-[#F6F8FC] px-3 py-1 text-xs text-[#5A6278]">
-                <Sparkles className="h-3.5 w-3.5 text-[#6D48B5]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE7F2] bg-[#FAF9F6] px-3 py-1 text-xs text-[#5C6073]">
+                <Sparkles className="h-3.5 w-3.5 text-[#7663A8]" aria-hidden="true" />
                 <span>{activeModeLabel}</span>
               </span>
 
-              {llmStatus.available && (
+              {enableLocalLlmSetting && llmStatus.available && (
                 <button
                   type="button"
                   onClick={() => setUseLocalLlm((v) => !v)}
-                  className="min-h-[36px] rounded-xl border border-[#E2E6F3] bg-[#F1ECFE]/70 px-3 py-1 text-xs font-semibold text-[#6D48B5]"
+                  className="min-h-[36px] rounded-xl border border-[#EAE7F2] bg-[#EBE6F8]/70 px-3 py-1 text-xs font-semibold text-[#7663A8]"
                 >
                   {useLocalLlm ? 'Use Scripted Friend' : `Use ${llmStatus.model}`}
                 </button>
@@ -395,7 +459,7 @@ export function AICompanionPage({
               <button
                 type="button"
                 onClick={onOpenCareCard}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#E2E6F3] bg-white px-3 py-1 text-xs font-semibold text-[#6D48B5] hover:bg-[#F1ECFE]"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#EAE7F2] bg-white px-3 py-1 text-xs font-semibold text-[#7663A8] hover:bg-[#EBE6F8]"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Draft Care Card</span>
@@ -416,15 +480,15 @@ export function AICompanionPage({
                   key={msg.id}
                   className={`flex flex-col ${isStudent ? 'items-end' : 'items-start'}`}
                 >
-                  <div className="mb-1 flex items-center gap-2 text-xs font-medium text-[#5A6278]">
+                  <div className="mb-1 flex items-center gap-2 text-xs font-medium text-[#5C6073]">
                     <span>{isStudent ? 'You' : 'PulseBridge'}</span>
                     <span className="text-[11px] opacity-75">{msg.timestamp}</span>
                   </div>
                   <div
                     className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                       isStudent
-                        ? 'bg-[#6D48B5] text-white'
-                        : 'bg-[#E9F2FE] text-[#1B1F2E]'
+                        ? 'bg-[#7663A8] text-white'
+                        : 'border border-[#E2DAF5] bg-[#EBE6F8]/80 text-[#303344]'
                     }`}
                   >
                     {msg.text}
@@ -436,11 +500,11 @@ export function AICompanionPage({
             {/* Typing Animation */}
             {isTyping && (
               <div className="flex flex-col items-start">
-                <div className="mb-1 text-xs font-medium text-[#5A6278]">PulseBridge</div>
-                <div className="inline-flex items-center gap-1.5 rounded-2xl bg-[#E9F2FE] px-4 py-3 text-xs text-[#5A6278]">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#6D48B5] [animation-delay:-0.2s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#346CB0] [animation-delay:-0.1s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#27856B]" />
+                <div className="mb-1 text-xs font-medium text-[#5C6073]">PulseBridge</div>
+                <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#E2DAF5] bg-[#EBE6F8]/80 px-4 py-3 text-xs text-[#5C6073]">
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#7663A8] [animation-delay:-0.2s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#5F7594] [animation-delay:-0.1s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#4E745E]" />
                   <span className="ml-1.5 font-medium">Typing…</span>
                 </div>
               </div>
@@ -448,8 +512,8 @@ export function AICompanionPage({
 
             {/* Suggested Questions (shown cleanly before or at start of conversation) */}
             {!hasUserMessages && (
-              <div className="rounded-2xl border border-dashed border-[#E2E6F3] bg-[#F6F8FC] p-4 space-y-2.5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#5A6278]">
+              <div className="rounded-2xl border border-dashed border-[#EAE7F2] bg-[#FAF9F6] p-4 space-y-2.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#5C6073]">
                   Suggested conversation starters
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -458,7 +522,7 @@ export function AICompanionPage({
                       key={q}
                       type="button"
                       onClick={() => void submitReflection(q)}
-                      className="min-h-[38px] rounded-xl border border-[#E2E6F3] bg-white px-3 py-1.5 text-left text-xs font-medium text-[#1B1F2E] transition hover:border-[#6D48B5]/40 hover:bg-[#F1ECFE]"
+                      className="min-h-[38px] rounded-xl border border-[#EAE7F2] bg-white px-3 py-1.5 text-left text-xs font-medium text-[#303344] transition hover:border-[#7663A8]/40 hover:bg-[#EBE6F8]"
                     >
                       &ldquo;{q}&rdquo;
                     </button>
@@ -470,8 +534,8 @@ export function AICompanionPage({
 
           {/* Local Signal Readout */}
           {lastExtracted && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E6F3] bg-[#E7F7F1]/70 px-3.5 py-2 text-xs text-[#5A6278]">
-              <span className="font-semibold text-[#1B1F2E]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EAE7F2] bg-[#EAF2EB]/70 px-3.5 py-2 text-xs text-[#5C6073]">
+              <span className="font-semibold text-[#303344]">
                 On-device signal check (never sent to server):
               </span>
               <div className="flex flex-wrap gap-3">
@@ -498,24 +562,24 @@ export function AICompanionPage({
               value={draftInput}
               onChange={(e) => setDraftInput(e.target.value)}
               placeholder="Share what's on your mind…"
-              className="min-h-[44px] flex-1 rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] px-4 py-2.5 text-sm text-[#1B1F2E]"
+              className="min-h-[44px] flex-1 rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] px-4 py-2.5 text-sm text-[#303344]"
             />
             <button
               type="submit"
               disabled={!draftInput.trim() || isTyping}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#6D48B5] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#543496] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#7663A8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#655296] disabled:opacity-50"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               <span>Send</span>
             </button>
           </form>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E6F3] pt-3 text-xs text-[#5A6278]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#EAE7F2] pt-3 text-xs text-[#5C6073]">
             <span>Need a real person instead of an AI?</span>
             <button
               type="button"
               onClick={onOpenUrgentHelp}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#942958] hover:underline"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#A34B69] hover:underline"
             >
               <LifeBuoy className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Talk to a human now →</span>

@@ -62,74 +62,74 @@ export function SignalChart({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-[#19151D]">{title}</h4>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[#554D5B]">
+        <h4 className="text-sm font-semibold text-[#303344]">{title}</h4>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[#5C6073]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#61289E]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#7663A8]" aria-hidden="true" />
             Sustained score (0-8)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#80244F]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#A34B69]" aria-hidden="true" />
             Daily points (0-8)
           </span>
         </div>
       </div>
 
       <div
-        className="h-56 w-full rounded-xl border border-[#E0D8E6] bg-white p-2"
+        className="h-56 w-full rounded-xl border border-[#EAE7F2] bg-white p-2"
         role="img"
         aria-label={`${title}. Missing observations and upcoming days appear as gaps.`}
       >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 12, right: 16, left: -12, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E0D8E6" />
-            <XAxis dataKey="day_label" tick={{ fill: '#554D5B', fontSize: 12 }} />
-            <YAxis domain={[0, 8]} ticks={[0, 2, 4, 5, 6, 8]} tick={{ fill: '#554D5B', fontSize: 12 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#EAE7F2" />
+            <XAxis dataKey="day_label" tick={{ fill: '#5C6073', fontSize: 12 }} />
+            <YAxis domain={[0, 8]} ticks={[0, 2, 4, 5, 6, 8]} tick={{ fill: '#5C6073', fontSize: 12 }} />
             <Tooltip
               contentStyle={{
                 backgroundColor: '#FFFFFF',
-                borderColor: '#E0D8E6',
+                borderColor: '#EAE7F2',
                 borderRadius: '12px',
                 fontSize: '12px',
-                color: '#19151D',
+                color: '#303344',
               }}
             />
             <ReferenceLine
               y={5}
-              stroke="#80244F"
+              stroke="#A34B69"
               strokeDasharray="4 4"
-              label={{ value: 'Tier 2 threshold (5)', position: 'insideTopRight', fill: '#80244F', fontSize: 11 }}
+              label={{ value: 'Tier 2 threshold (5)', position: 'insideTopRight', fill: '#A34B69', fontSize: 11 }}
             />
             <Line
               type="monotone"
               dataKey="daily_points"
               name="Daily points"
-              stroke="#80244F"
+              stroke="#A34B69"
               strokeWidth={2}
-              dot={{ r: 4, fill: '#80244F' }}
+              dot={{ r: 4, fill: '#A34B69' }}
               connectNulls={false}
             />
             <Line
               type="monotone"
               dataKey="sustained_score"
               name="Sustained score"
-              stroke="#61289E"
+              stroke="#7663A8"
               strokeWidth={2.5}
-              dot={{ r: 4, fill: '#61289E' }}
+              dot={{ r: 4, fill: '#7663A8' }}
               connectNulls={false}
             />
           </LineChart>
         </ResponsiveContainer>
       </div>
 
-      <details className="rounded-xl border border-[#E0D8E6] bg-white px-3 py-2 text-xs text-[#19151D]">
-        <summary className="cursor-pointer font-medium text-[#61289E] min-h-[44px] flex items-center">
+      <details className="rounded-xl border border-[#EAE7F2] bg-white px-3 py-2 text-xs text-[#303344]">
+        <summary className="cursor-pointer font-medium text-[#7663A8] min-h-[44px] flex items-center">
           Text &amp; table equivalent of seven-day signals
         </summary>
         <div className="mt-2 overflow-x-auto pb-1">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E0D8E6] text-[#554D5B]">
+              <tr className="border-b border-[#EAE7F2] text-[#5C6073]">
                 <th className="py-1.5 pr-3">Day</th>
                 <th className="py-1.5 pr-3">Sleep (0-3)</th>
                 <th className="py-1.5 pr-3">Sentiment (-1..1)</th>
@@ -144,7 +144,7 @@ export function SignalChart({
                 const item = byIndex.get(d);
                 if (!item || item.day_index > maxVisibleDay) {
                   return (
-                    <tr key={d} className="border-b border-[#E0D8E6]/60 text-[#554D5B]">
+                    <tr key={d} className="border-b border-[#EAE7F2]/60 text-[#5C6073]">
                       <td className="py-1.5 pr-3 font-medium">Day {d}</td>
                       <td colSpan={6} className="py-1.5 italic">
                         Upcoming (not yet reached)
@@ -154,7 +154,7 @@ export function SignalChart({
                 }
                 if (item.is_missing) {
                   return (
-                    <tr key={d} className="border-b border-[#E0D8E6]/60 text-[#554D5B]">
+                    <tr key={d} className="border-b border-[#EAE7F2]/60 text-[#5C6073]">
                       <td className="py-1.5 pr-3 font-medium">{item.day_label}</td>
                       <td colSpan={6} className="py-1.5 italic">
                         Missing observation (gap shown on chart; sustained score resets to 0)
@@ -163,14 +163,14 @@ export function SignalChart({
                   );
                 }
                 return (
-                  <tr key={d} className="border-b border-[#E0D8E6]/60">
+                  <tr key={d} className="border-b border-[#EAE7F2]/60">
                     <td className="py-1.5 pr-3 font-medium">{item.day_label}</td>
                     <td className="py-1.5 pr-3">{item.sleep_drift}</td>
                     <td className="py-1.5 pr-3">{item.sentiment}</td>
                     <td className="py-1.5 pr-3">{item.withdrawal}</td>
                     <td className="py-1.5 pr-3">{item.deadline_pressure}</td>
                     <td className="py-1.5 pr-3">{item.daily_points}</td>
-                    <td className="py-1.5 font-semibold text-[#61289E]">{item.sustained_score}</td>
+                    <td className="py-1.5 font-semibold text-[#7663A8]">{item.sustained_score}</td>
                   </tr>
                 );
               })}

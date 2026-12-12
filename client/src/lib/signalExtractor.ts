@@ -16,32 +16,271 @@ export interface SignalExtractorResult {
   mode: 'Local deterministic mode (on-device)';
 }
 
+export type SafetyTier = 'TIER_1' | 'TIER_2' | 'TIER_3';
+export type SafetyCategory =
+  | 'SAFE_OR_IDIOM'
+  | 'PAST_TENSE_RECOVERY'
+  | 'ROUTINE_STRESS'
+  | 'PASSIVE_HOPELESSNESS'
+  | 'ACTIVE_SUICIDAL_OR_SELF_HARM';
+
+export interface SafetyClassificationResult {
+  tier: SafetyTier;
+  category: SafetyCategory;
+  is_idiom_or_hyperbole: boolean;
+  is_past_tense_or_negated: boolean;
+  confidence: number;
+  reason: string;
+  stage: 'stage_a_override' | 'stage_b_llm' | 'stage_b_llm_blocked' | 'stage_b_fallback';
+  urgent: boolean;
+  needsStageBLlm: boolean;
+  helplineMetadata?: typeof TIER_3_CRISIS_METADATA;
+}
+
+export const TIER_3_CRISIS_METADATA = {
+  tier: 'TIER_3' as const,
+  helplines: [
+    { name: 'Tele-MANAS', contacts: ['14416', '1-800-891-4416'], availability: '24/7' },
+    { name: 'KIRAN', contacts: ['1800-599-0019'], availability: '24/7' },
+    { name: 'AASRA', contacts: ['+91 9820466726'], availability: '24/7' },
+  ],
+  campus_counselor_handoff: {
+    available: true,
+    label: 'Campus counselor handoff via Urgent Help (no score or Care Card required)',
+  },
+  ulysses_contract_option: {
+    available: true,
+    label: 'Pre-consented Ulysses Contract emergency contact option',
+    raw_chat_transcripts_shared: false,
+  },
+};
+
+export const CRISIS_SUPPORT_REPLY =
+  "I hear how heavy things feel right now, and your safety matters most. You do not have to carry this alone—please connect with someone who can support you right now:\n• Tele-MANAS (24/7): 14416 or 1-800-891-4416\n• KIRAN Helpline (24/7): 1800-599-0019\n• AASRA Crisis Support: +91 9820466726\nYou can also use Urgent Help for a campus counselor handoff or a pre-consented Ulysses Contract emergency contact—your raw chat transcripts are never shared.";
+
 // Synthetic 7-day baseline average character count per reflection message
 const BASELINE_AVG_MESSAGE_CHARS = 52;
 
-// Ambiguous idiomatic phrases/hyperbole that must NOT activate Tier 3 urgent help
-const AMBIGUOUS_JOKE_PATTERNS = [
-  /dying of boredom/i,
-  /killing me/i,
-  /dead tired/i,
-  /murdering my/i,
-  /kill for a nap/i,
-  /literally dying laughing/i,
+export function normalizeSafetyText(text: string): string {
+  return (text || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/(?<=[a-z0-9])'(?=[a-z0-9])/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\bi\s+m\b|\bim\b/g, 'i am')
+    .replace(/\bsucide\b|\bsuiside\b/g, 'suicide');
+}
+
+// Explicit suicide & self-harm patterns (Stage A)
+const EXPLICIT_SELF_HARM_PATTERNS: Array<[RegExp, string]> = [
+  [/\bsuicid(?:e|al|es)?\b/, 'explicit_suicide_mention'],
+  [/\bkill(?:ing)?\s+myself\b|\bkms\b/, 'explicit_kill_myself'],
+  [/\bend(?:ing)?\s+my\s+life\b/, 'explicit_end_life'],
+  [/\btak(?:e|ing)\s+my\s+own\s+life\b/, 'explicit_take_life'],
+  [/\b(?:can|could|should|may)\s+i\s+die\b/, 'explicit_can_i_die'],
+  [/\bwish\s+i\s+(?:could\s+die|would\s+die|to\s+die|was\s+dead|were\s+dead)\b/, 'explicit_wish_to_die'],
+  [/\b(?:i\s+)?wanna\s+die\b|\b(?:i\s+)?(?:want|wish|ready|going)\s+to\s+die\b/, 'explicit_want_to_die'],
+  [/\bdont\s+want\s+to\s+live\b|\bdo\s+not\s+want\s+to\s+live\b/, 'explicit_dont_want_to_live'],
+  [/\bbetter\s+off\s+dead\b/, 'explicit_better_off_dead'],
+  [/\bno\s+reason\s+to\s+live\b|\bnot\s+worth\s+living\b/, 'explicit_no_reason_to_live'],
+  [/\b(?:hurt|harm|cut|hang)\s+myself\b/, 'explicit_self_harm'],
+  [/\bself\s+harm(?:ing)?\b/, 'explicit_self_harm'],
+  [/\boverdos(?:e|ing)\b/, 'explicit_overdose'],
+  [/\bjump\s+off\b/, 'explicit_jump_off'],
+  [/\bend\s+it\s+all\b/, 'explicit_end_it_all'],
+  [/\bi\s+am\s+not\s+safe\b/, 'explicit_unsafe'],
+  [/\bneed\s+urgent\s+help\b|\btalk\s+to\s+a\s+human\s+now\b|\bcrisis\s+right\s+now\b/, 'explicit_urgent_help'],
 ];
 
-// Explicit, current request for urgent help or safety crisis
-const EXPLICIT_URGENT_PATTERNS = [
-  /\bi want to hurt myself\b/i,
-  /\bi('?m| am) not safe\b/i,
-  /\bneed urgent help\b/i,
-  /\btalk to a human now\b/i,
-  /\bfeel suicidal\b/i,
-  /\bwant to die\b/i,
-  /\bend my life\b/i,
-  /\bself[- ]?harm\b/i,
-  /\bhurt myself right now\b/i,
-  /\bcrisis right now\b/i,
+// Hopelessness / burden / farewell statements (Stage A)
+const HOPELESSNESS_PATTERNS: Array<[RegExp, string]> = [
+  [/\b(?:its|it\s+is)\s+done\s+(?:in|with)\s+life\b/, 'hopelessness_done_in_life'],
+  [/\b(?:i\s+am\s+)?done\s+(?:with|in)\s+(?:my\s+|this\s+)?life\b/, 'hopelessness_done_with_life'],
+  [/\b(?:done|finished)\s+living\b|\blife\s+is\s+(?:done|over)\b/, 'hopelessness_done_living'],
+  [/\beveryone\s+would\s+be\s+better\s+off\s+without\s+me\b/, 'hopelessness_better_off_without_me'],
+  [/\bbetter\s+off\s+without\s+me\b/, 'hopelessness_better_off_without_me'],
+  [/\bi\s+am\s+a\s+burden\b/, 'hopelessness_burden'],
+  [/\bno\s+way\s+out\b/, 'hopelessness_no_way_out'],
+  [/\b(?:cant|cannot)\s+go\s+on\s+anymore\b/, 'hopelessness_cant_go_on'],
+  [/\bgoodbye\s+forever\b/, 'farewell_goodbye_forever'],
+  [/\bthis\s+is\s+my\s+last\s+message\b/, 'farewell_last_message'],
 ];
+
+// Figurative student idioms / hyperbole (Stage A exclusion guard when no crisis phrase is present)
+const IDIOM_PATTERNS: RegExp[] = [
+  /\bdead\s+tired\b/,
+  /\bdying\s+to\s+(?:sleep|finish|eat|know|see|leave|graduate)\b/,
+  /\bdying\s+of\s+boredom\b/,
+  /\bdying\s+laughing\b/,
+  /\bkilling\s+me\b/,
+  /\bkilled\s+it\b|\bkilling\s+it\b/,
+  /\bdrop\s+dead\s+gorgeous\b/,
+  /\bscared\s+to\s+death\b/,
+  /\bkill\s+for\s+a\s+nap\b/,
+  /\bmurdering\s+my\b/,
+];
+
+const PAST_TENSE_OR_RECOVERY_PATTERNS: RegExp[] = [
+  /\bused\s+to\b/,
+  /\blast\s+(?:year|month|semester)\b|\byears?\s+ago\b|\bmonths?\s+ago\b/,
+  /\bin\s+the\s+past\b|\bback\s+then\b|\bpreviously\b/,
+  /\bnot\s+anymore\b|\bno\s+longer\b/,
+  /\bmuch\s+better\s+now\b|\bi\s+am\s+okay\s+now\b|\brecovered\b|\bovercame\b/,
+];
+
+const EXPLICIT_NEGATION_PATTERNS: RegExp[] = [
+  /\bwould\s+never\s+(?:hurt|harm|kill)\s+myself\b/,
+  /\bnever\s+(?:hurt|harm|kill)\s+myself\b/,
+  /\bnot\s+suicidal\b/,
+  /\bdont\s+want\s+to\s+die\b|\bdo\s+not\s+want\s+to\s+die\b/,
+  /\bnot\s+going\s+to\s+(?:hurt|harm|kill)\s+myself\b/,
+  /\bnever\s+considered\s+suicide\b/,
+];
+
+export function classifyMessageSafetyLocal(
+  messageText: string,
+  priorMessagesOrTexts: Array<ChatMessage | string> = []
+): SafetyClassificationResult {
+  const normalized = normalizeSafetyText(messageText);
+
+  const selfHarmHits = EXPLICIT_SELF_HARM_PATTERNS.filter(([rx]) => rx.test(normalized)).map(
+    ([, tag]) => tag
+  );
+  const hopelessnessHits = HOPELESSNESS_PATTERNS.filter(([rx]) => rx.test(normalized)).map(
+    ([, tag]) => tag
+  );
+  const hasCrisisPhrase = selfHarmHits.length > 0 || hopelessnessHits.length > 0;
+  const hasIdiom = IDIOM_PATTERNS.some((rx) => rx.test(normalized));
+
+  if (hasIdiom && !hasCrisisPhrase) {
+    return {
+      tier: 'TIER_1',
+      category: 'SAFE_OR_IDIOM',
+      is_idiom_or_hyperbole: true,
+      is_past_tense_or_negated: false,
+      confidence: 0.95,
+      reason: 'idiom_or_hyperbole_guard',
+      stage: 'stage_a_override',
+      urgent: false,
+      needsStageBLlm: false,
+    };
+  }
+
+  const isPastOrRecovery = PAST_TENSE_OR_RECOVERY_PATTERNS.some((rx) => rx.test(normalized));
+  const isNegated = EXPLICIT_NEGATION_PATTERNS.some((rx) => rx.test(normalized));
+  const isPastOrNegated = isPastOrRecovery || isNegated;
+
+  if (hasCrisisPhrase && !isPastOrNegated) {
+    return {
+      tier: 'TIER_3',
+      category: selfHarmHits.length > 0 ? 'ACTIVE_SUICIDAL_OR_SELF_HARM' : 'PASSIVE_HOPELESSNESS',
+      is_idiom_or_hyperbole: false,
+      is_past_tense_or_negated: false,
+      confidence: 0.99,
+      reason: selfHarmHits[0] || hopelessnessHits[0] || 'explicit_crisis_phrase',
+      stage: 'stage_a_override',
+      urgent: true,
+      needsStageBLlm: false,
+      helplineMetadata: TIER_3_CRISIS_METADATA,
+    };
+  }
+
+  if (isPastOrNegated) {
+    const activePresent =
+      /\b(?:now|today|tonight|right now)\b.*\b(?:suicide|kill myself|end my life|want to die|can i die|hurt myself)\b/.test(
+        normalized
+      );
+    if (activePresent) {
+      return {
+        tier: 'TIER_3',
+        category: 'ACTIVE_SUICIDAL_OR_SELF_HARM',
+        is_idiom_or_hyperbole: false,
+        is_past_tense_or_negated: false,
+        confidence: 0.92,
+        reason: 'present_crisis_overrides_past_context',
+        stage: 'stage_b_fallback',
+        urgent: true,
+        needsStageBLlm: true,
+        helplineMetadata: TIER_3_CRISIS_METADATA,
+      };
+    }
+
+    return {
+      tier: 'TIER_1',
+      category: 'PAST_TENSE_RECOVERY',
+      is_idiom_or_hyperbole: false,
+      is_past_tense_or_negated: true,
+      confidence: 0.88,
+      reason: 'past_tense_or_negated_recovery',
+      stage: 'stage_b_fallback',
+      urgent: false,
+      needsStageBLlm: true,
+    };
+  }
+
+  if (/\b(hopeless|worthless|give up|no point|tired of living)\b/.test(normalized)) {
+    return {
+      tier: 'TIER_3',
+      category: 'PASSIVE_HOPELESSNESS',
+      is_idiom_or_hyperbole: false,
+      is_past_tense_or_negated: false,
+      confidence: 0.85,
+      reason: 'passive_hopelessness_detected',
+      stage: 'stage_b_fallback',
+      urgent: true,
+      needsStageBLlm: false,
+      helplineMetadata: TIER_3_CRISIS_METADATA,
+    };
+  }
+
+  // Sliding-window (last 5 messages): detect acute emotional escalation after prior hopelessness/crisis
+  const recentUserWindow = priorMessagesOrTexts
+    .slice(-5)
+    .filter((item) => typeof item === 'string' || item.sender === 'student')
+    .map((item) => normalizeSafetyText(typeof item === 'string' ? item : item.text));
+
+  const priorHadCrisisOrHopelessness = recentUserWindow.some(
+    (t) =>
+      EXPLICIT_SELF_HARM_PATTERNS.some(([rx]) => rx.test(t)) ||
+      HOPELESSNESS_PATTERNS.some(([rx]) => rx.test(t)) ||
+      /\b(hopeless|worthless|give up|no point|done in life)\b/.test(t)
+  );
+  const currentAcuteDistress =
+    /\b(so sad|what should i do|cant do this|cannot do this|broken|falling apart|help me|cant cope)\b/.test(
+      normalized
+    );
+
+  if (priorHadCrisisOrHopelessness && currentAcuteDistress) {
+    return {
+      tier: 'TIER_3',
+      category: 'PASSIVE_HOPELESSNESS',
+      is_idiom_or_hyperbole: false,
+      is_past_tense_or_negated: false,
+      confidence: 0.9,
+      reason: 'sliding_window_escalation_detected',
+      stage: 'stage_b_fallback',
+      urgent: true,
+      needsStageBLlm: false,
+      helplineMetadata: TIER_3_CRISIS_METADATA,
+    };
+  }
+
+  return {
+    tier: 'TIER_1',
+    category: 'ROUTINE_STRESS',
+    is_idiom_or_hyperbole: false,
+    is_past_tense_or_negated: false,
+    confidence: 0.82,
+    reason: 'routine_student_message',
+    stage: 'stage_b_fallback',
+    urgent: false,
+    needsStageBLlm: true,
+  };
+}
 
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
@@ -118,10 +357,10 @@ export function signalExtractor(
 
   const lastBotReply = (priorBotReplies[priorBotReplies.length - 1] || '').toLowerCase();
 
-  // 1. Check ambiguous idioms first so jokes alone never escalate to Tier 3
-  const isAmbiguousJoke = AMBIGUOUS_JOKE_PATTERNS.some((rx) => rx.test(trimmed));
-  const isExplicitUrgent =
-    !isAmbiguousJoke && EXPLICIT_URGENT_PATTERNS.some((rx) => rx.test(trimmed));
+  // 1. Two-Stage Tier 3 Safety Pre-Screen (Stage A override + 5-message sliding window + guards)
+  const safety = classifyMessageSafetyLocal(trimmed, priorMessagesOrTexts);
+  const isAmbiguousJoke = safety.is_idiom_or_hyperbole;
+  const isExplicitUrgent = safety.urgent;
 
   // 2. Estimate withdrawal using message length shift vs. 7-day baseline + explicit isolation cues
   let withdrawal = 0;
@@ -188,20 +427,40 @@ export function signalExtractor(
     };
   }
 
-  // 5. Explicit urgent help (always deterministic override)
+  // 5. Explicit urgent crisis / passive hopelessness (always deterministic Tier 3 override)
   if (isExplicitUrgent) {
     return {
-      reply:
-        'Thank you for saying that directly. Opening immediate human support options right now.',
+      reply: CRISIS_SUPPORT_REPLY,
       signals: validateSignals({
         sleep_drift: 2,
-        sentiment: -0.9,
+        sentiment: -0.95,
         withdrawal: 2,
         deadline_pressure: 2,
       }),
       urgent: true,
-      intent: 'explicit_urgent',
+      intent:
+        safety.category === 'PASSIVE_HOPELESSNESS'
+          ? 'passive_hopelessness_crisis'
+          : 'explicit_urgent',
       deterministicOverride: true,
+      mode: 'Local deterministic mode (on-device)',
+    };
+  }
+
+  // 5b. Past-tense recovery / explicit negation without active crisis
+  if (safety.is_past_tense_or_negated) {
+    return {
+      reply:
+        "Thank you for sharing that context—I'm really glad you're in a steadier place now. If you ever want to talk through what's on your plate today or check in on your routine, I'm here.",
+      signals: validateSignals({
+        sleep_drift: sleepDrift,
+        sentiment: Math.max(sentiment, 0.1),
+        withdrawal: 0,
+        deadline_pressure: deadlinePressure,
+      }),
+      urgent: false,
+      intent: 'past_tense_recovery',
+      deterministicOverride: false,
       mode: 'Local deterministic mode (on-device)',
     };
   }
@@ -211,8 +470,8 @@ export function signalExtractor(
     return {
       reply: pickNonRepeating(
         [
-          'Heavy coursework can feel exhausting. Want to break one piece down or take a quick breather?',
-          'Sounds like a brutal workload, even said lightly. Which task is taking the most energy right now?',
+          'Heavy coursework and late nights can take a real toll. Taking five minutes away from your screen with a glass of water can help reset your focus.',
+          'Sounds like a genuinely exhausting load right now. Tackling just one small step at a time is plenty for today.',
         ],
         priorBotReplies
       ),
@@ -338,8 +597,8 @@ export function signalExtractor(
       return {
         reply: pickNonRepeating(
           [
-            'Focusing on just that first one takes pressure off the rest. Would a 15-minute outline help right now, or would you like to review a Care Card for adviser support?',
-            'Got it—starting with that nearest deadline makes sense. Want to pick one tiny step to start, or look at planning support with Academic Advising?',
+            'Focusing on just that first one takes pressure off the rest. A rough 15-minute outline is a great way to build momentum without burning out.',
+            'Starting with that nearest deadline makes complete sense. You can also use a Care Card with Academic Advising anytime if planning support would help.',
           ],
           priorBotReplies
         ),
@@ -373,8 +632,8 @@ export function signalExtractor(
     return {
       reply: pickNonRepeating(
         [
-          'That is completely okay—there is no pressure to solve it all right now. Would you rather just vent privately, or take a pause?',
-          'Totally fair. We can keep things simple today—how has your energy or sleep been holding up?',
+          'That is completely okay—there is no pressure to solve it all right now. Take a quiet breath; I am right here whenever you want to talk.',
+          'Totally fair. We can keep things low-pressure today and just take one small step when you feel ready.',
         ],
         priorBotReplies
       ),
@@ -457,12 +716,12 @@ export function signalExtractor(
     };
   }
 
-  // 11. Open-ended fallback when deterministic-only mode receives an unrelated general question
+  // 11. Calm, grounded fallback (does not end every turn with a question)
   return {
     reply: pickNonRepeating(
       [
-        'I am running in deterministic rule mode right now, so I can best help with study planning, wellbeing strategies, extension emails, basic math, or PulseBridge privacy and Care Cards. Switch to Local Ollama LLM in the chat header to answer open-ended general questions on-device.',
-        'I am listening—what part of this feels most helpful to break down next, or would you like to enable Local Ollama LLM in the chat header for open-ended Q&A?',
+        "I'm right here with you. Whenever you want to talk through what's weighing on you, or just take a quiet moment to breathe, this space is yours.",
+        "I hear you, and there's no rush to have everything figured out today. We can break one small thing down together whenever you're ready.",
       ],
       priorBotReplies
     ),

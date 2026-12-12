@@ -244,6 +244,110 @@ export interface CompanionConversation {
   messages: ChatMessage[];
 }
 
+export type DemoScenarioId =
+  | 'normal_student'
+  | 'temp_low_mood'
+  | 'tier2_recommended'
+  | 'tier2_declined'
+  | 'tier3_concern'
+  | 'exam_stress'
+  | 'urgent_help';
+
+export type WelfareAlertStatus = 'Pending Review' | 'Reviewing' | 'Outreach Initiated';
+
+export interface WelfareAlert {
+  id: string;
+  studentName: string;
+  referenceCode: string;
+  minimalMessage: string;
+  status: WelfareAlertStatus;
+  detectedAt: string;
+  scenarioId: DemoScenarioId;
+}
+
+export type CounsellorCaseStage = 'New Referral' | 'Pending' | 'Active' | 'Resolved';
+
+export interface CounsellorReferralCase {
+  id: string;
+  referenceCode: string;
+  studentName: string;
+  yearMajor: string;
+  receivedAt: string;
+  stage: CounsellorCaseStage;
+  urgencyLabel: 'Tier 2 Recommended' | 'Student Requested' | 'Follow-Up';
+  careCard: {
+    situationSummary: string;
+    keyStressors: string;
+    routinePattern: string;
+    requestedSupport: string;
+  };
+  appointmentSlot?: string;
+  privateNotes: string[];
+  trendDays?: Array<{
+    day_index: number;
+    day_label: string;
+    sleep_drift: number;
+    sentiment: number;
+    withdrawal: number;
+    deadline_pressure: number;
+    daily_points: number;
+    sustained_score: number;
+    is_missing: boolean;
+  }>;
+}
+
+export type WelfareRecordStatus =
+  | 'Pending Review'
+  | 'Acknowledged'
+  | 'Outreach Initiated'
+  | 'Resolved';
+
+export interface WelfareAlertRecord {
+  id: string;
+  referenceCode: string;
+  studentName: string;
+  program: string;
+  minimalMessage: string;
+  durationSummary: string;
+  status: WelfareRecordStatus;
+  assignedPersonnel: string;
+  detectedAt: string;
+}
+
+export interface AdminManagedUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'Student' | 'Counsellor' | 'Welfare Admin' | 'Super Admin';
+  department: string;
+  status: 'Active' | 'Paused';
+}
+
+export interface AdminManagedResource {
+  id: string;
+  title: string;
+  category: 'Campus' | 'Clinical' | 'Financial' | 'Emergency';
+  contact: string;
+  availability: string;
+  status: 'Published' | 'Draft';
+}
+
+export type NotificationAudience = 'student' | 'counsellor' | 'welfare_admin' | 'super_admin';
+
+export interface SimulatedNotification {
+  id: string;
+  type:
+    | 'referral_received'
+    | 'appointment_scheduled'
+    | 'tier3_alert_created'
+    | 'welfare_acknowledged';
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
+  audiences: NotificationAudience[];
+}
+
 export interface ProgressGoal {
   id: string;
   title: string;

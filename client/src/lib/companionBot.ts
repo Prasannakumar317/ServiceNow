@@ -22,14 +22,67 @@ export function createWelcomeMessage(firstName: string): ChatMessage {
   };
 }
 
+const DEFAULT_MOCK_CONVERSATIONS: CompanionConversation[] = [
+  {
+    id: 'conv-seed-1',
+    title: "I'm really stressed about my upcoming exams.",
+    updatedAt: 'Yesterday, 10:40 PM',
+    messages: [
+      {
+        id: 'm-s1-1',
+        sender: 'student',
+        text: "I'm really stressed about my upcoming exams.",
+        timestamp: '10:38 PM',
+      },
+      {
+        id: 'm-s1-2',
+        sender: 'pulsebridge',
+        text: "Exam pressure can make your whole brain feel noisy at once. You don't have to master everything tonight—which exam is coming up first, and what's one small topic in it we could tackle for 15 minutes?",
+        timestamp: '10:38 PM',
+      },
+      {
+        id: 'm-s1-3',
+        sender: 'student',
+        text: 'Algorithms is on Monday and I feel behind.',
+        timestamp: '10:40 PM',
+      },
+      {
+        id: 'm-s1-4',
+        sender: 'pulsebridge',
+        text: "Starting with Monday's exam makes total sense. Want to list 2 practice problems to outline first, then take a 5-minute break?",
+        timestamp: '10:40 PM',
+      },
+    ],
+  },
+  {
+    id: 'conv-seed-2',
+    title: "I can't seem to sleep well this week.",
+    updatedAt: 'Dec 10, 1:15 AM',
+    messages: [
+      {
+        id: 'm-s2-1',
+        sender: 'student',
+        text: "I can't seem to sleep well this week.",
+        timestamp: '1:14 AM',
+      },
+      {
+        id: 'm-s2-2',
+        sender: 'pulsebridge',
+        text: "Running on poor sleep makes every worry feel twice as loud. Is your mind racing when you try to lie down, or are late-night deadlines keeping you up?",
+        timestamp: '1:15 AM',
+      },
+    ],
+  },
+];
+
 export function loadConversationHistory(): CompanionConversation[] {
   try {
     const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) return structuredClone(DEFAULT_MOCK_CONVERSATIONS);
     const parsed = JSON.parse(raw) as CompanionConversation[];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed : structuredClone(DEFAULT_MOCK_CONVERSATIONS);
   } catch {
-    return [];
+    return structuredClone(DEFAULT_MOCK_CONVERSATIONS);
   }
 }
 
@@ -96,8 +149,8 @@ export function generateCompanionReply(
     return {
       reply: pickNonRepeating(
         [
-          "Exam pressure can make your whole brain feel noisy at once. You don't have to master everything tonight—which exam is coming up first, and what's one small topic in it we could tackle for 15 minutes?",
-          "It makes complete sense that exams are weighing on you. When everything feels urgent, picking just one past-paper question or outline takes the edge off. How are you feeling about the exam that's closest?",
+          "Exam pressure can make your whole mind feel noisy at once. You don't have to master everything tonight—picking just one small topic for a 15-minute review and then taking a breather is plenty.",
+          "It makes complete sense that exams are weighing on you right now. Focusing on one past-paper question at a time takes the edge off when everything feels urgent.",
         ],
         history
       ),
@@ -113,8 +166,8 @@ export function generateCompanionReply(
     return {
       reply: pickNonRepeating(
         [
-          "Juggling multiple deadlines at once is genuinely exhausting, and falling behind doesn't mean you're failing—it means your plate is overloaded. Which course or assignment feels heaviest right now?",
-          "Academic pressure builds up fast when everything feels due at the same time. Would it help to break one assignment into three tiny steps together, or look at asking Academic Advising for a planning check-in?",
+          "Juggling multiple deadlines at once is genuinely exhausting, and falling behind doesn't mean you're failing—it means your plate is overloaded. Starting with a tiny 10-minute outline for the nearest task is a solid first step.",
+          "Academic pressure builds up fast when everything feels due at once. Take a slow breath—you can break one assignment into small pieces here or request an Academic Advising check-in via a Care Card anytime.",
         ],
         history
       ),
@@ -130,8 +183,8 @@ export function generateCompanionReply(
     return {
       reply: pickNonRepeating(
         [
-          "Feeling lonely—especially on a busy campus where everyone looks settled—can really ache. I'm really glad you said it out loud here. Has it been feeling heavier in the evenings, or has something changed recently?",
-          "You're not strange for feeling isolated; a lot of students feel disconnected even in crowded classes. Would low-pressure connection feel better right now—like texting one familiar person or exploring a Peer Pod—or do you just want to talk about how this week has felt?",
+          "Feeling lonely—especially on a busy campus where everyone looks settled—can really ache. I'm glad you said it out loud here, and there is zero pressure to pretend you're okay.",
+          "It's completely understandable to feel disconnected even in crowded classes. Whenever you feel up to it, a low-pressure step like texting one familiar person or looking at Peer Pod options is always there for you.",
         ],
         history
       ),
@@ -147,8 +200,8 @@ export function generateCompanionReply(
     return {
       reply: pickNonRepeating(
         [
-          "Tension with a friend or roommate takes up so much emotional space because you care about the relationship. What happened—and are you feeling more hurt, frustrated, or unsure what to say next?",
-          "Friendship bumps hurt way more than people admit. Sometimes taking a short breather before replying keeps things from spiraling. Do you want to vent about what they did, or bounce around a calm message you could send?",
+          "Tension with someone you care about takes up a lot of emotional space. It's okay to pause and let the dust settle before deciding what you want to say.",
+          "Friendship conflict hurts way more than people give it credit for. Take a quiet breather right now—you don't have to fix the whole situation tonight.",
         ],
         history
       ),
@@ -164,8 +217,8 @@ export function generateCompanionReply(
     return {
       reply: pickNonRepeating(
         [
-          "Family stress can feel extra heavy because you're trying to balance your own wellbeing with people who matter to you (or who put big expectations on you). Is this about pressure from home, a disagreement, or feeling misunderstood?",
-          "Carrying family tension while also keeping up with classes is a lot for one person. You don't have to fix everything between you all today—what's the part of the situation draining you the most right now?",
+          "Family stress can feel extra heavy when you're balancing school alongside expectations from home. You deserve calm space to catch your breath without trying to resolve everything today.",
+          "Carrying family tension while keeping up with classes is a lot for one person. I'm right here if you just want a quiet place to let it out.",
         ],
         history
       ),
@@ -181,8 +234,8 @@ export function generateCompanionReply(
     return {
       reply: pickNonRepeating(
         [
-          "Running on poor sleep makes every worry feel twice as loud. Is your mind racing when you try to lie down, or are late-night deadlines keeping you up?",
-          "I hear you—being exhausted while still trying to function is rough. Tonight doesn't have to be perfect; would you like to try a 2-minute 4-7-8 breathing reset in the Calm Toolkit, or talk through what's keeping your mind awake?",
+          "Running on poor sleep makes every worry feel twice as loud. Try letting your shoulders drop and taking three slow 4-7-8 breaths—tonight doesn't have to be perfect.",
+          "Being exhausted while still trying to get through the day is genuinely rough. Stepping away from bright screens and opening the Calm Toolkit for two minutes can help your body settle a little.",
         ],
         history
       ),
@@ -198,8 +251,8 @@ export function generateCompanionReply(
     return {
       reply: pickNonRepeating(
         [
-          "I'm really sorry today feels so heavy. You don't have to force yourself to look cheerful or explain everything neatly—sometimes sadness just sits there. Did something specific set it off, or did it build up quietly over the last few days?",
-          "Thank you for being honest about feeling low. On days like this, even small things—getting water, wrapping up in a blanket, or talking to someone safe—count as a lot. Would you like to keep chatting here, or would talking to a real human feel supportive right now?",
+          "I'm really sorry things feel so heavy right now. You don't have to force yourself to be cheerful or explain everything neatly—just getting some water, taking a slow breath, and sitting quietly for a minute counts for a lot.",
+          "Thank you for being honest about feeling so sad. I'm right here with you, and if talking to a real person would feel steadier right now, \"Talk to a human\" is always open one tap away.",
         ],
         history
       ),
@@ -210,14 +263,14 @@ export function generateCompanionReply(
     };
   }
 
-  // 8. General conversation / follow-ups
+  // 8. General conversation / follow-ups (warm, grounded, never forcing a trailing question)
   if (base.intent === 'general_reflection') {
     return {
       reply: pickNonRepeating(
         [
-          "I'm listening—tell me a bit more about how your day is going. Has something specific been on your mind, or are you just needing a quiet place to talk things out?",
-          "Got you. Sometimes talking through even ordinary stuff helps clear mental clutter. What's taking up the most space in your head right now—school, people, rest, or something else?",
-          "I'm right here with you. If you want, we can unpack whatever's happening step by step, or keep it light today. What sounds most helpful right now?",
+          "I'm right here with you. Take a slow breath—there's no pressure to explain everything cleanly, and we can take things one step at a time whenever you're ready.",
+          "I hear you. Carrying a lot on your own is tiring, so give yourself permission to pause for a minute. You can share whatever feels comfortable, or open Talk to a human anytime if you'd like extra support.",
+          "Thank you for checking in. Even a brief pause to settle your breathing can help take a little weight off the day.",
         ],
         history
       ),

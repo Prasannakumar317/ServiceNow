@@ -85,8 +85,8 @@ export function AppointmentsPage({
     <div className="animate-pb-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-student-display text-3xl text-[#1B1F2E]">Appointments</h1>
-          <p className="mt-1 text-sm text-[#5A6278]">
+          <h1 className="font-student-display text-3xl text-[#303344]">Appointments</h1>
+          <p className="mt-1 text-sm text-[#5C6073]">
             Manage confirmed first-contact slots and consented department check-ins.
           </p>
         </div>
@@ -95,7 +95,7 @@ export function AppointmentsPage({
           <button
             type="button"
             onClick={onOpenCareCard}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#6D48B5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#543496]"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#7663A8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#655296]"
           >
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Share via Care Card</span>
@@ -103,7 +103,7 @@ export function AppointmentsPage({
           <button
             type="button"
             onClick={onOpenTrustReceipt}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#E2E6F3] bg-white px-4 py-2 text-xs font-semibold text-[#1B1F2E] hover:bg-[#F1ECFE]"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#EAE7F2] bg-white px-4 py-2 text-xs font-semibold text-[#303344] hover:bg-[#EBE6F8]"
           >
             <span>Open Trust Receipt</span>
           </button>
@@ -113,9 +113,9 @@ export function AppointmentsPage({
       {banner && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#27856B]/30 bg-[#E7F7F1] p-4 text-sm font-medium text-[#1B1F2E]"
+          className="flex items-center gap-2 rounded-2xl border border-[#4E745E]/30 bg-[#EAF2EB] p-4 text-sm font-medium text-[#303344]"
         >
-          <CheckCircle2 className="h-4 w-4 text-[#27856B]" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 text-[#4E745E]" aria-hidden="true" />
           <span>{banner}</span>
         </div>
       )}
@@ -124,27 +124,27 @@ export function AppointmentsPage({
         {/* Book a Demo Slot */}
         <form
           onSubmit={handleBook}
-          className="space-y-4 rounded-3xl border border-[#E2E6F3] bg-white p-5 shadow-xs lg:col-span-5"
+          className="space-y-4 rounded-3xl border border-[#EAE7F2] bg-white p-5 shadow-xs lg:col-span-5"
         >
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E9F2FE] text-[#346CB0]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF9E6] text-[#5F7594]">
               <Plus className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#1B1F2E]">Quick Slot Booking</h2>
-              <p className="text-xs text-[#5A6278]">Simulated first-contact availability</p>
+              <h2 className="text-base font-bold text-[#303344]">Quick Slot Booking</h2>
+              <p className="text-xs text-[#5C6073]">Simulated first-contact availability</p>
             </div>
           </div>
 
           <div>
-            <label htmlFor="appt-slot" className="block text-xs font-semibold text-[#1B1F2E]">
+            <label htmlFor="appt-slot" className="block text-xs font-semibold text-[#303344]">
               Choose department &amp; time
             </label>
             <select
               id="appt-slot"
               value={selectedSlotIdx}
               onChange={(e) => setSelectedSlotIdx(Number(e.target.value))}
-              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] px-3 py-2 text-sm text-[#1B1F2E]"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] px-3 py-2 text-sm text-[#303344]"
             >
               {AVAILABLE_DEMO_SLOTS.map((slot, idx) => (
                 <option key={slot.slotLabel} value={idx}>
@@ -155,7 +155,7 @@ export function AppointmentsPage({
           </div>
 
           <div>
-            <label htmlFor="appt-note" className="block text-xs font-semibold text-[#1B1F2E]">
+            <label htmlFor="appt-note" className="block text-xs font-semibold text-[#303344]">
               Topic note (optional)
             </label>
             <input
@@ -164,27 +164,27 @@ export function AppointmentsPage({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g., Plan two upcoming exam deadlines"
-              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E2E6F3] bg-[#F6F8FC] px-3 py-2 text-sm"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EAE7F2] bg-[#FAF9F6] px-3 py-2 text-sm"
             />
           </div>
 
           <button
             type="submit"
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#6D48B5] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#543496]"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#7663A8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#655296]"
           >
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Confirm Demo Appointment</span>
+            <span>Confirm Appointment</span>
           </button>
         </form>
 
         {/* Upcoming List */}
-        <section className="space-y-3 rounded-3xl border border-[#E2E6F3] bg-white p-5 shadow-xs lg:col-span-7">
-          <h2 className="text-base font-bold text-[#1B1F2E]">
+        <section className="space-y-3 rounded-3xl border border-[#EAE7F2] bg-white p-5 shadow-xs lg:col-span-7">
+          <h2 className="text-base font-bold text-[#303344]">
             Scheduled Appointments ({receiptAppts.length + appointments.length})
           </h2>
 
           {receiptAppts.length === 0 && appointments.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#E2E6F3] bg-[#F6F8FC] p-6 text-center text-sm text-[#5A6278]">
+            <div className="rounded-2xl border border-dashed border-[#EAE7F2] bg-[#FAF9F6] p-6 text-center text-sm text-[#5C6073]">
               No appointments scheduled yet. Book a quick slot on the left or share a Care Card.
             </div>
           ) : (
@@ -192,16 +192,16 @@ export function AppointmentsPage({
               {receiptAppts.map((appt) => (
                 <div
                   key={appt.id}
-                  className="rounded-2xl border border-[#6D48B5]/25 bg-[#F1ECFE]/65 p-4"
+                  className="rounded-2xl border border-[#7663A8]/25 bg-[#EBE6F8]/65 p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#1B1F2E]">{appt.laneLabel}</span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-[#27856B]">
+                    <span className="text-sm font-bold text-[#303344]">{appt.laneLabel}</span>
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-[#4E745E]">
                       {appt.status}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm font-medium text-[#1B1F2E]">{appt.slotLabel}</p>
-                  <p className="mt-0.5 text-xs text-[#5A6278]">
+                  <p className="mt-1 text-sm font-medium text-[#303344]">{appt.slotLabel}</p>
+                  <p className="mt-0.5 text-xs text-[#5C6073]">
                     Staff: {appt.staffName} · Source: {appt.source}
                   </p>
                 </div>
@@ -210,25 +210,25 @@ export function AppointmentsPage({
               {appointments.map((appt) => (
                 <div
                   key={appt.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#E2E6F3] bg-[#F6F8FC] p-4"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#EAE7F2] bg-[#FAF9F6] p-4"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[#1B1F2E]">{appt.laneLabel}</span>
-                      <span className="rounded-full bg-[#E7F7F1] px-2.5 py-0.5 text-xs font-semibold text-[#27856B]">
+                      <span className="text-sm font-bold text-[#303344]">{appt.laneLabel}</span>
+                      <span className="rounded-full bg-[#EAF2EB] px-2.5 py-0.5 text-xs font-semibold text-[#4E745E]">
                         {appt.status}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm font-medium text-[#1B1F2E]">{appt.slotLabel}</p>
-                    <p className="mt-0.5 text-xs text-[#5A6278]">With {appt.staffName}</p>
+                    <p className="mt-1 text-sm font-medium text-[#303344]">{appt.slotLabel}</p>
+                    <p className="mt-0.5 text-xs text-[#5C6073]">With {appt.staffName}</p>
                     {appt.notes && (
-                      <p className="mt-1 text-xs italic text-[#5A6278]">{appt.notes}</p>
+                      <p className="mt-1 text-xs italic text-[#5C6073]">{appt.notes}</p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => onCancelMockAppointment(appt.id)}
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E2E6F3] bg-white px-3 py-1.5 text-xs font-medium text-[#5A6278] hover:bg-[#FCEBF3] hover:text-[#942958]"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#EAE7F2] bg-white px-3 py-1.5 text-xs font-medium text-[#5C6073] hover:bg-[#FBEFF3] hover:text-[#A34B69]"
                   >
                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Cancel</span>

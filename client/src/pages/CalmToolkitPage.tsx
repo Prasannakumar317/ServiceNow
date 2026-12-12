@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Pause, Play, RotateCcw, Sparkles, Wind } from 'lucide-react';
+import { BookOpen, CheckCircle2, Pause, Play, RotateCcw, SmilePlus, Sparkles, TrendingUp, Wind } from 'lucide-react';
+import type { StudentTab } from '../components/StudentLayout';
 
 interface CalmToolkitPageProps {
   calmMinutesCompleted: number;
   toolkitSessionsCount: number;
   onCompleteExercise: (minutes: number) => void;
+  onNavigateTab?: (tab: StudentTab) => void;
 }
 
 const GROUNDING_STEPS = [
@@ -21,6 +23,7 @@ export function CalmToolkitPage({
   calmMinutesCompleted,
   toolkitSessionsCount,
   onCompleteExercise,
+  onNavigateTab,
 }: CalmToolkitPageProps) {
   // 4-7-8 Breathing Timer
   const [running, setRunning] = useState(false);
@@ -77,61 +80,90 @@ export function CalmToolkitPage({
     <div className="animate-pb-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-student-display text-3xl text-[#1B1F2E]">Calm Toolkit</h1>
-          <p className="mt-1 text-sm text-[#5A6278]">
+          <h1 className="font-student-display text-3xl text-[#303344]">Calm Toolkit</h1>
+          <p className="mt-1 text-sm text-[#5C6073]">
             Short 2-minute resets for busy nights. Everything stays private on your device.
           </p>
         </div>
 
-        <div className="rounded-full bg-[#E7F7F1] px-4 py-1.5 text-xs font-semibold text-[#27856B]">
+        <div className="rounded-full border border-[#F3E2A3] bg-[#FFF6D6] px-4 py-1.5 text-xs font-semibold text-[#7A6218]">
           {calmMinutesCompleted} calm min · {toolkitSessionsCount} sessions completed
         </div>
       </div>
 
+      {onNavigateTab && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigateTab('mood')}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#ECE8F5] bg-[#FAF9FD] px-3.5 py-1.5 text-xs font-medium text-[#6B54A8] hover:bg-[#EDE7FA]"
+          >
+            <SmilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Mood Tracker</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('progress')}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#ECE8F5] bg-[#FAF9FD] px-3.5 py-1.5 text-xs font-medium text-[#6B54A8] hover:bg-[#EDE7FA]"
+          >
+            <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>My Progress</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('resources')}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#ECE8F5] bg-[#FAF9FD] px-3.5 py-1.5 text-xs font-medium text-[#6B54A8] hover:bg-[#EDE7FA]"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Resource Hub</span>
+          </button>
+        </div>
+      )}
+
       {releaseMsg && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#27856B]/30 bg-[#E7F7F1] p-4 text-sm font-medium text-[#1B1F2E]"
+          className="flex items-center gap-2 rounded-2xl border border-[#4E745E]/30 bg-[#EAF2EB] p-4 text-sm font-medium text-[#303344]"
         >
-          <CheckCircle2 className="h-4 w-4 text-[#27856B]" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 text-[#4E745E]" aria-hidden="true" />
           <span>{releaseMsg}</span>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 4-7-8 Breathing Timer */}
-        <section className="flex flex-col items-center justify-between rounded-3xl border border-[#E2E6F3] bg-white p-6 text-center shadow-xs">
+        <section className="flex flex-col items-center justify-between rounded-3xl border border-[#EAE7F2] bg-white p-6 text-center shadow-xs">
           <div className="w-full text-left">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#6D48B5]">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#7663A8]">
               <Wind className="h-4 w-4" aria-hidden="true" />
               <span>4-7-8 Guided Breathing</span>
             </div>
-            <h2 className="mt-1 text-lg font-bold text-[#1B1F2E]">Slow down your nervous system</h2>
+            <h2 className="mt-1 text-lg font-bold text-[#303344]">Slow down your nervous system</h2>
           </div>
 
           <div className="my-8 flex flex-col items-center">
             <div
               className={`flex h-44 w-44 flex-col items-center justify-center rounded-full border-4 transition-all duration-700 ${
                 phase === 'Inhale'
-                  ? 'scale-105 border-[#6D48B5] bg-[#F1ECFE]'
+                  ? 'scale-105 border-[#7663A8] bg-[#EBE6F8]'
                   : phase === 'Hold'
-                    ? 'scale-105 border-[#346CB0] bg-[#E9F2FE]'
-                    : 'scale-95 border-[#27856B] bg-[#E7F7F1]'
+                    ? 'scale-105 border-[#5F7594] bg-[#FFF9E6]'
+                    : 'scale-95 border-[#4E745E] bg-[#EAF2EB]'
               }`}
             >
-              <span className="text-xs font-bold uppercase tracking-wider text-[#5A6278]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#5C6073]">
                 {phase}
               </span>
-              <span className="mt-1 text-4xl font-bold text-[#1B1F2E]">{secondsLeft}s</span>
+              <span className="mt-1 text-4xl font-bold text-[#303344]">{secondsLeft}s</span>
             </div>
-            <p className="mt-4 text-xs text-[#5A6278]">Cycles completed: {cyclesDone}</p>
+            <p className="mt-4 text-xs text-[#5C6073]">Cycles completed: {cyclesDone}</p>
           </div>
 
           <div className="flex w-full flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setRunning((r) => !r)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#6D48B5] px-5 py-2 text-sm font-semibold text-white hover:bg-[#543496]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7663A8] px-5 py-2 text-sm font-semibold text-white hover:bg-[#655296]"
             >
               {running ? (
                 <>
@@ -149,7 +181,7 @@ export function CalmToolkitPage({
             <button
               type="button"
               onClick={handleResetBreathing}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E6F3] bg-white px-4 py-2 text-sm font-medium text-[#5A6278] hover:bg-[#F1ECFE]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#EAE7F2] bg-white px-4 py-2 text-sm font-medium text-[#5C6073] hover:bg-[#EBE6F8]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>Reset</span>
@@ -158,7 +190,7 @@ export function CalmToolkitPage({
             <button
               type="button"
               onClick={() => handleLogSession(2, '4-7-8 Breathing')}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#E7F7F1] px-4 py-2 text-xs font-semibold text-[#27856B] hover:bg-[#d5f2e7]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EAF2EB] px-4 py-2 text-xs font-semibold text-[#4E745E] hover:bg-[#DCE9DF]"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Mark 2 min done</span>
@@ -168,10 +200,10 @@ export function CalmToolkitPage({
 
         {/* 5-4-3-2-1 Grounding & Brain Dump */}
         <div className="space-y-6">
-          <section className="rounded-3xl border border-[#E2E6F3] bg-white p-6 shadow-xs space-y-4">
+          <section className="rounded-3xl border border-[#EAE7F2] bg-white p-6 shadow-xs space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-[#1B1F2E]">5-4-3-2-1 Grounding Checklist</h2>
-              <p className="text-xs text-[#5A6278]">
+              <h2 className="text-lg font-bold text-[#303344]">5-4-3-2-1 Grounding Checklist</h2>
+              <p className="text-xs text-[#5C6073]">
                 Tap each sense gently to bring attention back to the room.
               </p>
             </div>
@@ -186,14 +218,14 @@ export function CalmToolkitPage({
                     onClick={() => toggleGrounding(step.count)}
                     className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl border px-4 py-2.5 text-left text-sm transition ${
                       done
-                        ? 'border-[#27856B]/40 bg-[#E7F7F1] text-[#1B1F2E]'
-                        : 'border-[#E2E6F3] bg-[#F6F8FC] text-[#1B1F2E] hover:bg-[#F1ECFE]/60'
+                        ? 'border-[#4E745E]/40 bg-[#EAF2EB] text-[#303344]'
+                        : 'border-[#EAE7F2] bg-[#FAF9F6] text-[#303344] hover:bg-[#EBE6F8]/60'
                     }`}
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#6D48B5]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#7663A8]">
                       {step.count}
                     </span>
-                    <span className={done ? 'line-through text-[#5A6278]' : 'font-medium'}>
+                    <span className={done ? 'line-through text-[#5C6073]' : 'font-medium'}>
                       {step.label}
                     </span>
                   </button>
@@ -208,16 +240,16 @@ export function CalmToolkitPage({
                   setCheckedSteps({});
                   handleLogSession(3, '5-4-3-2-1 Grounding');
                 }}
-                className="min-h-[42px] w-full rounded-xl bg-[#27856B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1f6d57]"
+                className="min-h-[42px] w-full rounded-xl bg-[#4E745E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F614D]"
               >
                 Complete Grounding &amp; Log +3 Min
               </button>
             )}
           </section>
 
-          <section className="rounded-3xl border border-[#E2E6F3] bg-white p-6 shadow-xs space-y-3">
-            <h2 className="text-base font-bold text-[#1B1F2E]">Ephemeral Brain Dump</h2>
-            <p className="text-xs text-[#5A6278]">
+          <section className="rounded-3xl border border-[#EAE7F2] bg-white p-6 shadow-xs space-y-3">
+            <h2 className="text-base font-bold text-[#303344]">Ephemeral Brain Dump</h2>
+            <p className="text-xs text-[#5C6073]">
               Type whatever is swirling in your head—nothing here is saved anywhere. Click
               &ldquo;Release &amp; Clear&rdquo; when ready.
             </p>
@@ -226,7 +258,7 @@ export function CalmToolkitPage({
               value={brainDump}
               onChange={(e) => setBrainDump(e.target.value)}
               placeholder="Write freely without editing…"
-              className="w-full rounded-2xl border border-[#E2E6F3] bg-[#F6F8FC] p-3 text-sm text-[#1B1F2E]"
+              className="w-full rounded-2xl border border-[#EAE7F2] bg-[#FAF9F6] p-3 text-sm text-[#303344]"
             />
             <div className="flex justify-end">
               <button
@@ -235,7 +267,7 @@ export function CalmToolkitPage({
                   setBrainDump('');
                   handleLogSession(2, 'Brain Dump Release');
                 }}
-                className="min-h-[42px] rounded-xl border border-[#E2E6F3] bg-[#F1ECFE] px-4 py-2 text-xs font-semibold text-[#6D48B5] hover:bg-[#e5dcfa]"
+                className="min-h-[42px] rounded-xl border border-[#EAE7F2] bg-[#EBE6F8] px-4 py-2 text-xs font-semibold text-[#7663A8] hover:bg-[#E0D8F4]"
               >
                 Release &amp; Clear
               </button>
