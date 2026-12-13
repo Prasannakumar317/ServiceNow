@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Eye, Lock, Send } from 'lucide-react';
-import { SignalChart } from '../components/SignalChart';
-import { approveAndShareCareCard, previewCareCard } from '../lib/api';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, Lock, ShieldCheck, UserCheck } from 'lucide-react';
+import { approveAndShareCareCard } from '../lib/api';
 import {
   ALL_LANES,
   CONCERN_OPTIONS,
@@ -11,14 +10,29 @@ import {
 import type {
   LaneGrantInput,
   LaneSlug,
-  PreviewProjection,
+  StaffCaseSummary,
   TimelineResponse,
 } from '../types';
+
+const LANE_RECIPIENT_NAMES: Record<LaneSlug, string> = {
+  academic_advising: 'Jordan Alvarez',
+  counseling: 'Dr. Priya Nair',
+  financial_aid: 'Elena Brooks',
+  peer_pod: 'Samira Chen',
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  context: 'Context',
+  key_stressors: 'Key stressors',
+  requested_support: 'Requested support',
+  seven_day_trend: 'Seven-day trend chart',
+};
 
 interface CareCardWizardPageProps {
   timeline: TimelineResponse | null;
   onCancel: () => void;
   onSharedSuccess: (announcement: string) => void;
+  onRecordShared?: (announcement: string) => void;
 }
 
 type WizardStep = 1 | 2 | 3;
@@ -35,6 +49,7 @@ export function CareCardWizardPage({
   timeline,
   onCancel,
   onSharedSuccess,
+  onRecordShared,
 }: CareCardWizardPageProps) {
   const [step, setStep] = useState<WizardStep>(1);
 
@@ -100,9 +115,9 @@ export function CareCardWizardPage({
   const [mobileActiveLane, setMobileActiveLane] = useState<LaneSlug>('academic_advising');
   const [expiryLocal, setExpiryLocal] = useState<string>(defaultFutureExpiryInput);
 
-  // Step 3: Exact server-computed per-department previews + stable idempotency key
-  const [previews, setPreviews] = useState<PreviewProjection[]>([]);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  // Step 3: Shared confirmation state + stable idempotency key
+  const [sharedCases, setSharedCases] = useState<StaffCaseSummary[]>([]);
+  const [sharedMessage, setSharedMessage] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [idempotencyKey] = useState<string>(() =>
@@ -162,48 +177,6 @@ export function CareCardWizardPage({
     return null;
   }, [contextText, stressorsText, requestText, activeGrants, isExpiryFuture]);
 
-  // Fetch exact staff-projection previews whenever entering Step 3
-  useEffect(() => {
-    if (step !== 3 || validationError) return;
-    let active = true;
-    setPreviewLoading(true);
-    setError(null);
-    previewCareCard({
-      context: contextText,
-      key_stressors: stressorsText,
-      requested_support: requestText,
-      selected_concerns: selectedConcerns,
-      expires_at: expiryIso,
-      grants: activeGrants,
-      idempotency_key: idempotencyKey,
-    })
-      .then((res) => {
-        if (active) setPreviews(res);
-      })
-      .catch((err) => {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to generate preview.');
-        }
-      })
-      .finally(() => {
-        if (active) setPreviewLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [
-    step,
-    validationError,
-    contextText,
-    stressorsText,
-    requestText,
-    selectedConcerns,
-    expiryIso,
-    activeGrants,
-    idempotencyKey,
-  ]);
-
   const handleApproveAndShare = async () => {
     if (validationError || submitting) return;
     setSubmitting(true);
@@ -218,8 +191,14 @@ export function CareCardWizardPage({
         grants: activeGrants,
         idempotency_key: idempotencyKey,
       });
-      const deptList = result.cases.map((c) => c.lane_label).join(' and ');
-      onSharedSuccess(`Care Card approved and shared with ${deptList}.`);
+      const recipientList = result.cases
+        .map((c) => `${LANE_RECIPIENT_NAMES[c.lane]} (${c.lane_label})`)
+        .join(' and ');
+      const announcement = `Care Card shared with ${recipientList}.`;
+      setSharedCases(result.cases);
+      setSharedMessage(announcement);
+      onRecordShared?.(announcement);
+      setStep(3);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to approve and share Care Card.');
     } finally {
@@ -261,7 +240,7 @@ export function CareCardWizardPage({
   const stepLabels: Array<{ num: WizardStep; title: string }> = [
     { num: 1, title: 'Edit card' },
     { num: 2, title: 'Choose access' },
-    { num: 3, title: 'Preview & share' },
+    { num: 3, title: 'Shared' },
   ];
 
   return (
@@ -269,10 +248,10 @@ export function CareCardWizardPage({
       {/* Sticky Top Action / Navigation Bar so Back & Dismiss stay visible above mobile keyboard */}
       <div className="sticky top-[69px] z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#EAE7F2] bg-white/95 p-3 shadow-sm backdrop-blur">
         <div className="flex items-center gap-2">
-          {step > 1 && (
+          {step === 2 && (
             <button
               type="button"
-              onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
+              onClick={() => setStep(1)}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#EAE7F2] bg-white px-3.5 py-2 text-sm font-medium text-[#303344] hover:bg-[#EBE6F8]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -284,7 +263,7 @@ export function CareCardWizardPage({
             onClick={onCancel}
             className="inline-flex min-h-[44px] items-center rounded-xl border border-[#EAE7F2] bg-white px-3.5 py-2 text-sm font-medium text-[#5C6073] hover:bg-[#FBEFF3] hover:text-[#A34B69]"
           >
-            Dismiss without sharing
+            {step === 3 ? 'Back to Dashboard' : 'Dismiss without sharing'}
           </button>
         </div>
 
@@ -310,10 +289,12 @@ export function CareCardWizardPage({
         <h1 className="font-student-display text-3xl text-[#303344]">
           {step === 1 && 'Edit your Care Card'}
           {step === 2 && 'Choose department access'}
-          {step === 3 && 'Preview & approve sharing'}
+          {step === 3 && 'Care Card Shared'}
         </h1>
         <p className="mt-1 text-sm text-[#5C6073]">
-          Drafted from aggregate signals and selected concerns — never from private chat quotes.
+          {step === 3
+            ? 'Your approved summary has been sent only to the respective selected person(s).'
+            : 'Drafted from aggregate signals and selected concerns — never from private chat quotes.'}
         </p>
       </div>
 
@@ -595,112 +576,107 @@ export function CareCardWizardPage({
           <div className="flex justify-end">
             <button
               type="button"
-              disabled={Boolean(validationError)}
-              onClick={() => setStep(3)}
+              disabled={Boolean(validationError) || submitting}
+              onClick={handleApproveAndShare}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7663A8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#655296] disabled:opacity-50"
             >
               <Eye className="h-4 w-4" aria-hidden="true" />
-              <span>Next: Preview &amp; share</span>
+              <span>{submitting ? 'Sharing Care Card…' : 'Next: Preview & share'}</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* STEP 3: Exact Per-Department Preview & Approve */}
+      {/* STEP 3: Care Card Shared Confirmation to Respective Selected Person(s) */}
       {step === 3 && (
-        <div className="space-y-5">
-          {previewLoading ? (
-            <div className="rounded-2xl border border-[#EAE7F2] bg-white p-6 text-sm text-[#5C6073]">
-              Generating exact department projections…
+        <div
+          role="status"
+          className="space-y-5 rounded-3xl border border-[#D4E6D7] bg-white p-6 sm:p-8 shadow-xs"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EAE7F2] pb-5">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EAF2EB] text-[#4E745E]">
+                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <span className="inline-flex items-center rounded-full bg-[#EAF2EB] px-3 py-0.5 text-xs font-semibold text-[#4E745E]">
+                  Care Card Submitted
+                </span>
+                <h2 className="mt-1.5 font-student-display text-2xl text-[#303344]">
+                  Care Card shared to{' '}
+                  {sharedCases
+                    .map((c) => `${LANE_RECIPIENT_NAMES[c.lane]} (${c.lane_label})`)
+                    .join(' and ')}
+                </h2>
+                <p className="mt-1 text-sm text-[#5C6073]">
+                  Only the specific fields you selected were shared. Private AI chats remain hidden on
+                  your device.
+                </p>
+              </div>
             </div>
-          ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {previews.map((proj) => (
-                <section
-                  key={proj.lane}
-                  aria-label={`Preview for ${proj.lane_label}`}
-                  className="space-y-3 rounded-2xl border border-[#EAE7F2] bg-white p-5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE7F2] pb-3">
-                    <div>
-                      <span className="text-xs font-semibold uppercase tracking-wide text-[#7663A8]">
-                        Department staff preview
-                      </span>
-                      <h2 className="text-lg font-bold text-[#303344]">{proj.lane_label}</h2>
-                    </div>
-                    <span className="rounded-full bg-[#EBE6F8] px-3 py-1 text-xs font-medium text-[#303344]">
-                      {proj.granted_fields.length} field
-                      {proj.granted_fields.length === 1 ? '' : 's'} granted
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {sharedCases.map((c) => (
+              <div
+                key={c.case_id}
+                className="space-y-2.5 rounded-2xl border border-[#EAE7F2] bg-[#FAF9FC] p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <UserCheck className="h-4 w-4 text-[#7663A8]" aria-hidden="true" />
+                    <span className="text-sm font-bold text-[#303344]">
+                      {LANE_RECIPIENT_NAMES[c.lane]}
                     </span>
                   </div>
+                  <span className="rounded-full bg-[#EBE6F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#655296]">
+                    {c.reference_code}
+                  </span>
+                </div>
+                <p className="text-xs font-medium text-[#5C6073]">
+                  Department: <strong className="text-[#303344]">{c.lane_label}</strong>
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {c.granted_fields.map((field) => (
+                    <span
+                      key={field}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#EAE7F2] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#303344]"
+                    >
+                      <Check className="h-3 w-3 text-[#4E745E]" aria-hidden="true" />
+                      {FIELD_LABELS[field] ?? field}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
 
-                  {proj.context !== undefined && (
-                    <div className="rounded-xl border border-[#EAE7F2] bg-white p-3">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-[#5C6073]">
-                        Context
-                      </div>
-                      <p className="mt-1 text-sm text-[#303344]">{proj.context}</p>
-                    </div>
-                  )}
-
-                  {proj.key_stressors !== undefined && (
-                    <div className="rounded-xl border border-[#EAE7F2] bg-white p-3">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-[#5C6073]">
-                        Key stressors
-                      </div>
-                      <p className="mt-1 text-sm text-[#303344]">{proj.key_stressors}</p>
-                    </div>
-                  )}
-
-                  {proj.requested_support !== undefined && (
-                    <div className="rounded-xl border border-[#EAE7F2] bg-white p-3">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-[#5C6073]">
-                        Requested support
-                      </div>
-                      <p className="mt-1 text-sm text-[#303344]">{proj.requested_support}</p>
-                    </div>
-                  )}
-
-                  {proj.trend !== undefined && (
-                    <div className="rounded-xl border border-[#EAE7F2] bg-white p-3">
-                      <SignalChart
-                        visibleDays={proj.trend}
-                        title="Seven-day trend (permitted)"
-                      />
-                    </div>
-                  )}
-                </section>
-              ))}
-            </div>
-          )}
-
-          {/* Expiry beside Approve & Share */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE7F2] bg-[#EBE6F8] p-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#5C6073]">
-                Consent expires
-              </p>
-              <p className="text-sm font-semibold text-[#303344]">
-                {new Date(expiryLocal).toLocaleString()}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE7F2] bg-[#EBE6F8]/60 p-4">
+            <div className="flex items-center gap-2 text-xs text-[#5C6073]">
+              <Lock className="h-4 w-4 shrink-0 text-[#7663A8]" aria-hidden="true" />
+              <span>
+                Consent expires <strong className="text-[#303344]">{new Date(expiryLocal).toLocaleString()}</strong>{' '}
+                — revoke anytime in Trust Receipt.
+              </span>
             </div>
 
-            <button
-              type="button"
-              disabled={Boolean(validationError) || submitting || previewLoading}
-              onClick={handleApproveAndShare}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7663A8] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#655296] disabled:opacity-50"
-            >
-              {submitting ? (
-                <span>Sharing…</span>
-              ) : (
-                <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                  <span>Approve &amp; Share</span>
-                </>
-              )}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onSharedSuccess(sharedMessage)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7663A8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#655296]"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>View Trust Receipt</span>
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#EAE7F2] bg-white px-4 py-2.5 text-sm font-medium text-[#303344] hover:bg-[#FAF9FC]"
+              >
+                Back to Dashboard
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -82,8 +82,8 @@ export function NotificationCenter({
           aria-label="Notification Center"
           className={
             quiet
-              ? 'fixed inset-x-3 bottom-16 z-50 rounded-3xl border border-[#ECE8F5] bg-white p-4 shadow-lg sm:absolute sm:inset-x-auto sm:left-0 sm:bottom-12 sm:w-96'
-              : 'fixed inset-x-3 top-16 z-50 rounded-3xl border border-[#ECE8F5] bg-white p-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96'
+              ? 'fixed inset-x-3 bottom-16 z-50 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-3xl border border-[#ECE8F5] bg-white p-4 shadow-xl sm:absolute sm:inset-x-auto sm:left-0 sm:bottom-12 sm:w-96'
+              : 'fixed inset-x-3 top-16 z-50 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-3xl border border-[#ECE8F5] bg-white p-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96'
           }
         >
           <div className="flex items-center justify-between border-b border-[#ECE8F5] pb-3">

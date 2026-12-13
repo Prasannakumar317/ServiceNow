@@ -1192,7 +1192,7 @@ export function App() {
             <CareCardWizardPage
               timeline={careCardTimeline}
               onCancel={() => setActiveTab('dashboard')}
-              onSharedSuccess={(msg) => {
+              onRecordShared={(msg) => {
                 setReceiptAnnouncement(msg);
                 pushNotification(
                   'referral_received',
@@ -1200,6 +1200,9 @@ export function App() {
                   msg,
                   ['counsellor', 'super_admin']
                 );
+              }}
+              onSharedSuccess={(msg) => {
+                setReceiptAnnouncement(msg);
                 setActiveTab('trust-receipt');
               }}
             />
@@ -1228,6 +1231,7 @@ export function App() {
           {activeTab === 'urgent-help' && (
             <UrgentHelpPage
               session={session}
+              supportTier={activeScenario.tier}
               supportCircle={prototypeData.supportCircle}
               onOpenCounsellorCareCard={() => void handleOpenCareCardTab()}
               onOpenSupportCircle={() => setActiveTab('support-circle')}

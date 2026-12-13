@@ -14,6 +14,7 @@ import type { SessionInfo, SupportContact, UrgentHelpOverview } from '../types';
 
 interface UrgentHelpPageProps {
   session: SessionInfo;
+  supportTier?: 1 | 2 | 3;
   supportCircle?: SupportContact[];
   onOpenCounsellorCareCard?: () => void;
   onOpenSupportCircle?: () => void;
@@ -22,6 +23,7 @@ interface UrgentHelpPageProps {
 
 export function UrgentHelpPage({
   session,
+  supportTier = 1,
   supportCircle = [],
   onOpenCounsellorCareCard,
   onOpenSupportCircle,
@@ -86,9 +88,14 @@ export function UrgentHelpPage({
           Immediate Human Support
         </h1>
         <p className="text-sm leading-relaxed text-[#303344]">
-          This screen is always available on every page and operates{' '}
-          <strong>completely separately from PulseBridge&apos;s duration-based tier rules</strong>.
-          You never need a score threshold, Care Card, or check-in wait to reach a real person.
+          <strong>
+            {supportTier === 3
+              ? 'Tier 3 safety support is active immediately.'
+              : 'Immediate safety support is active whenever you need it.'}
+          </strong>{' '}
+          You do not need a score threshold, check-in wait, or Care Card opt-in to reach a real
+          person—student edit/approve Care Card sharing (&ldquo;send or not&rdquo;) is reserved
+          strictly for Tier 2.
         </p>
 
         {overview && (
@@ -164,14 +171,28 @@ export function UrgentHelpPage({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {onOpenCounsellorCareCard && (
+            {supportTier === 3 ? (
               <button
                 type="button"
-                onClick={onOpenCounsellorCareCard}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#7663A8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#655296]"
+                onClick={() =>
+                  setManualChoice(
+                    'Direct Campus Counselling handoff requested with Dr. Priya Nair & intake team (no Care Card edit/approve delay; private AI chats remain hidden).'
+                  )
+                }
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#A34B69] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8A3D58]"
               >
-                <span>Open Counsellor Care Card</span>
+                <span>Direct Counselling Handoff</span>
               </button>
+            ) : (
+              onOpenCounsellorCareCard && (
+                <button
+                  type="button"
+                  onClick={onOpenCounsellorCareCard}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#7663A8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#655296]"
+                >
+                  <span>Open Counsellor Care Card</span>
+                </button>
+              )
             )}
             <button
               type="button"

@@ -152,7 +152,7 @@ export function StudentLayout({
         {/* True Fixed Non-Scrollable Desktop Sidebar */}
         <aside
           aria-label="Student navigation"
-          className="hidden lg:sticky lg:top-[68px] lg:flex lg:h-[calc(100vh-68px)] lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-hidden border-r border-[#EAE7F2] bg-[#FFFFFF] px-4 py-4"
+          className="hidden lg:sticky lg:top-[68px] lg:z-30 lg:flex lg:h-[calc(100vh-68px)] lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-visible border-r border-[#EAE7F2] bg-[#FFFFFF] px-4 py-4"
         >
           <div className="space-y-4">
             <div>
