@@ -152,19 +152,23 @@ def confirm_staff_slot(
     if ctx.case.status == "New":
         ctx.case.status = "Contact scheduled"
     ctx.case.updated_at = utcnow()
-    db.commit()
 
-    write_audit_entry(
-        db,
-        student_id=ctx.case.student_id,
-        passport_id=ctx.passport.id,
-        case_id=ctx.case.id,
-        actor_id=session.user_id,
-        actor_name=session.display_name,
-        actor_lane=session.lane,
-        action="slot_confirmed",
-        disclosed_fields=["appointment_slot"],
-    )
+    try:
+        db.flush()
+        write_audit_entry(
+            db,
+            student_id=ctx.case.student_id,
+            passport_id=ctx.passport.id,
+            case_id=ctx.case.id,
+            actor_id=session.user_id,
+            actor_name=session.display_name,
+            actor_lane=session.lane,
+            action="slot_confirmed",
+            disclosed_fields=["appointment_slot"],
+        )
+    except Exception:
+        db.rollback()
+        raise
 
     student = db.query(User).filter(User.id == ctx.case.student_id).first()
     return build_staff_case_detail(db, ctx, student.display_name if student else "Student")
@@ -193,19 +197,23 @@ def update_staff_case_status(
 
     ctx.case.status = payload.status
     ctx.case.updated_at = utcnow()
-    db.commit()
 
-    write_audit_entry(
-        db,
-        student_id=ctx.case.student_id,
-        passport_id=ctx.passport.id,
-        case_id=ctx.case.id,
-        actor_id=session.user_id,
-        actor_name=session.display_name,
-        actor_lane=session.lane,
-        action="status_updated",
-        disclosed_fields=[payload.status],
-    )
+    try:
+        db.flush()
+        write_audit_entry(
+            db,
+            student_id=ctx.case.student_id,
+            passport_id=ctx.passport.id,
+            case_id=ctx.case.id,
+            actor_id=session.user_id,
+            actor_name=session.display_name,
+            actor_lane=session.lane,
+            action="status_updated",
+            disclosed_fields=[payload.status],
+        )
+    except Exception:
+        db.rollback()
+        raise
 
     student = db.query(User).filter(User.id == ctx.case.student_id).first()
     return build_staff_case_detail(db, ctx, student.display_name if student else "Student")

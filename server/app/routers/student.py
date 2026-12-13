@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.auth import require_student_session
-from app.config import CRISIS_RESOURCES, LANE_LABELS
+from app.config import CRISIS_RESOURCES, LANE_DEFAULT_STAFF, LANE_LABELS
+from app.safety_classifier import classify_message_safety, generate_companion_chat_reply
 from app.consent_guard import (
     build_preview_projection,
     build_staff_case_summary,
@@ -32,12 +33,16 @@ from app.schemas import (
     AuditEntryOut,
     CareCardShareRequest,
     CareCardShareResponse,
+    CompanionChatOut,
+    CompanionChatRequest,
     CrisisPlanInput,
     CrisisPlanOut,
     CrisisResourceOut,
     DailySignalOut,
     GrantPermissionOut,
     PreviewProjectionOut,
+    SafetyClassifyOut,
+    SafetyClassifyRequest,
     SessionInfo,
     SimulateCrisisPlanResponse,
     TimelineResponse,
@@ -47,12 +52,18 @@ from app.schemas import (
 
 router = APIRouter(prefix="/api/student", tags=["student"])
 
-LANE_DEFAULT_STAFF = {
-    "academic_advising": "Jordan Alvarez",
-    "counseling": "Dr. Priya Nair",
-    "financial_aid": "Elena Brooks",
-    "peer_pod": "Samira Chen",
-}
+
+def _next_case_sequence(db: Session) -> int:
+    """Compute the next sequential PB-2026-XXXX number without colliding after deletions."""
+    prefix = "PB-2026-"
+    existing_codes = db.query(Case.reference_code).all()
+    max_num = 0
+    for (code,) in existing_codes:
+        if code and code.startswith(prefix):
+            suffix = code[len(prefix):]
+            if suffix.isdigit():
+                max_num = max(max_num, int(suffix))
+    return max_num
 
 
 def _validate_share_payload(payload: CareCardShareRequest):
@@ -243,7 +254,7 @@ def approve_and_share_care_card(
         db.add(passport)
         db.flush()
 
-        existing_case_count = db.query(Case).count()
+        base_case_num = _next_case_sequence(db)
         created_cases: list[tuple[Case, ConsentGrant]] = []
 
         for idx, g in enumerate(payload.grants, start=1):
@@ -257,7 +268,7 @@ def approve_and_share_care_card(
             )
             db.add(grant)
 
-            case_num = existing_case_count + idx
+            case_num = base_case_num + idx
             ref_code = f"PB-2026-{case_num:04d}"
             case = Case(
                 id=f"case-{uuid.uuid4().hex[:10]}",
@@ -435,24 +446,27 @@ def revoke_trust_receipt(
         )
 
     if passport.revoked_at is None:
-        passport.revoked_at = utcnow()
-        db.commit()
-        db.refresh(passport)
-
         affected_lanes = [
             g.lane for g in db.query(ConsentGrant).filter(ConsentGrant.passport_id == passport.id).all()
         ]
-        write_audit_entry(
-            db,
-            student_id=session.user_id,
-            passport_id=passport.id,
-            case_id=None,
-            actor_id=session.user_id,
-            actor_name=session.display_name,
-            actor_lane=None,
-            action="consent_revoked",
-            disclosed_fields=affected_lanes,
-        )
+        passport.revoked_at = utcnow()
+        try:
+            db.flush()
+            write_audit_entry(
+                db,
+                student_id=session.user_id,
+                passport_id=passport.id,
+                case_id=None,
+                actor_id=session.user_id,
+                actor_name=session.display_name,
+                actor_lane=None,
+                action="consent_revoked",
+                disclosed_fields=affected_lanes,
+            )
+        except Exception:
+            db.rollback()
+            raise
+        db.refresh(passport)
 
     return _serialize_trust_receipt(db, passport)
 
@@ -563,4 +577,27 @@ def simulate_crisis_plan(
             f"with '{plan.authorized_recipient}'. No real call, message, or dispatch was triggered."
         ),
         timestamp=to_iso_utc(utcnow()),
+    )
+
+
+@router.post("/safety/classify", response_model=SafetyClassifyOut)
+def classify_student_message_safety(
+    payload: SafetyClassifyRequest,
+    _session: SessionInfo = Depends(require_student_session),
+):
+    """Run the two-stage Tier 3 safety pre-screen and structured classifier with 5-message sliding window."""
+    result = classify_message_safety(payload.message, history=payload.history)
+    return SafetyClassifyOut(**result.model_dump())
+
+
+@router.post("/companion/chat", response_model=CompanionChatOut)
+def student_companion_chat(
+    payload: CompanionChatRequest,
+    _session: SessionInfo = Depends(require_student_session),
+):
+    """Safety-first companion chat endpoint (does not store raw messages in database)."""
+    out = generate_companion_chat_reply(payload.message, history=payload.history)
+    return CompanionChatOut(
+        reply=out["reply"],
+        safety=SafetyClassifyOut(**out["safety"].model_dump()),
     )

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from app.database import SessionLocal
-from app.models import AuditLog, ConsentPassport
+from app.models import AuditLog, Case, ConsentPassport, StaffAvailabilitySlot
 from tests.conftest import auth_headers
 
 
@@ -220,5 +220,54 @@ def test_fail_closed_when_audit_logging_fails(client):
     try:
         viewed = db.query(AuditLog).filter(AuditLog.action == "case_viewed").all()
         assert len(viewed) == 0
+    finally:
+        db.close()
+
+
+def test_mutations_roll_back_when_audit_logging_fails(client):
+    maya_headers = auth_headers("demo-token-student-maya")
+    adv_headers = auth_headers("demo-token-staff-advising")
+    passport_id, cases = _share_maya_two_lanes(client)
+    adv_case_id = cases["academic_advising"]["case_id"]
+
+    detail = client.get(f"/api/staff/cases/{adv_case_id}", headers=adv_headers).json()
+    slot_id = detail["suggested_slot"]["id"]
+
+    with patch("app.routers.staff.write_audit_entry", side_effect=RuntimeError("Disk full")):
+        try:
+            client.post(
+                f"/api/staff/cases/{adv_case_id}/confirm-slot",
+                headers=adv_headers,
+                json={"slot_id": slot_id},
+            )
+        except RuntimeError:
+            pass
+
+        try:
+            client.patch(
+                f"/api/staff/cases/{adv_case_id}/status",
+                headers=adv_headers,
+                json={"status": "Closed"},
+            )
+        except RuntimeError:
+            pass
+
+    with patch("app.routers.student.write_audit_entry", side_effect=RuntimeError("Disk full")):
+        try:
+            client.post(f"/api/student/receipts/{passport_id}/revoke", headers=maya_headers)
+        except RuntimeError:
+            pass
+
+    db = SessionLocal()
+    try:
+        case_row = db.query(Case).filter(Case.id == adv_case_id).first()
+        slot_row = db.query(StaffAvailabilitySlot).filter(StaffAvailabilitySlot.id == slot_id).first()
+        passport_row = db.query(ConsentPassport).filter(ConsentPassport.id == passport_id).first()
+
+        assert case_row.status == "New"
+        assert case_row.scheduled_slot_id is None
+        assert slot_row.is_booked is False
+        assert slot_row.booked_case_id is None
+        assert passport_row.revoked_at is None
     finally:
         db.close()
